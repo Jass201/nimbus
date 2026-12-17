@@ -1,0 +1,11 @@
+{
+  "name": "Nimbus Dashboard",
+  "short_name": "Nimbus",
+  "description": "Open-source, themeable personal dashboard. No accounts, no API keys.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1020",
+  "theme_color": "#0e1020",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
