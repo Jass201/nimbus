@@ -18,7 +18,8 @@ Nimbus looks like a cozy evening: an atmospheric, softly animated **scene** in t
 
 | Section | What it does |
 |---|---|
-| **Scenes** | 6 procedurally painted scenes: Fireside, Midnight library, Rainy café, Forest dusk, Sakura evening and Snowy cabin. Each has its own accent colour and floating particles (embers, dust, rain, fireflies, petals, snow). You can also upload your own photo, or pick a custom accent |
+| **Scenes** | 6 procedurally painted scenes: Fireside, Midnight library, Rainy café, Forest dusk, Sakura evening and Snowy cabin. Each has its own accent colour, twinkling lights and floating particles (embers, dust, rain, fireflies, petals, snow). You can also pick a custom accent |
+| **Live wallpapers** | Upload a **video (.mp4/.webm)**, an **animated GIF** or a photo, or paste a link to one. Videos loop silently like a live wallpaper. Backgrounds slowly drift and follow your mouse (choose under Settings → Background → Motion) |
 | **Weather** | Current conditions and a 5-day forecast from [Open-Meteo](https://open-meteo.com) (free, no key) |
 | **Focus** | A big Pomodoro timer with focus/short/long modes, a “what are you focusing on?” line, session dots, a **daily streak**, a quote of the day, and a generative **soundscape mixer** (rain, waves, fireplace, brown/white noise, drone) |
 | **Music** | Official embeds for **Spotify**, **Apple Music** and **YouTube Music**: paste a share link and it plays. Save favourites, step through them with the player bar, or play your own audio files |

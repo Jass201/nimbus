@@ -2,6 +2,35 @@
 const cv = document.getElementById('fx');
 const g = cv.getContext('2d');
 let kind = null, parts = [], W = 0, H = 0, raf = 0, last = 0;
+let lights = [];
+const sprites = {};
+function sprite(color) { // pre-rendered soft light, so hundreds of twinkles stay cheap
+  if (sprites[color]) return sprites[color];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const n = parseInt(color.slice(1), 16), rgb = `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`;
+  const rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, `rgba(${rgb},1)`); rg.addColorStop(.35, `rgba(${rgb},.5)`); rg.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+  return (sprites[color] = c);
+}
+function drawLights(dt, t) {
+  g.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    l.x += l.dx * dt; l.y += l.dy * dt;
+    if (l.x < -.05) l.x = 1.05; if (l.x > 1.05) l.x = -.05; if (l.y < -.05) l.y = 1.05; if (l.y > 1.05) l.y = -.05;
+    const tw = .55 + .45 * Math.sin(t * l.sp + l.ph) * Math.sin(t * l.sp * .37 + l.ph * 2);
+    g.globalAlpha = Math.max(0, Math.min(1, l.a * (l.sp ? tw : 1) * 1.6));
+    const R = l.r * 3 * (l.sp ? (.92 + tw * .12) : 1);
+    g.drawImage(sprite(l.color), l.x * W - R, l.y * H - R, R * 2, R * 2);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+const needLoop = () => !!(TYPES[kind] || lights.length);
+function ensureLoop() {
+  if (needLoop() && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  if (!needLoop() && raf) { cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, W, H); }
+}
+export function setLights(list) { lights = list || []; size(); ensureLoop(); if (!raf) g.clearRect(0, 0, W, H); }
 
 function size() {
   const dpr = Math.min(1.5, devicePixelRatio || 1);
@@ -79,6 +108,7 @@ function loop(now) {
   if (document.hidden) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
   g.clearRect(0, 0, W, H);
+  if (lights.length) drawLights(dt, now / 1000);
   const T = TYPES[kind]; if (!T) return;
   const target = Math.min(260, Math.round(T.count(W * H)));
   parts = parts.filter(p => T.step(p, dt, now / 1000));
@@ -92,7 +122,6 @@ export function setParticles(k) {
   const T = TYPES[k];
   parts = T ? Array.from({ length: Math.min(260, Math.round(T.count(W * H))) }, () => T.make(true)) : [];
   g.clearRect(0, 0, W, H);
-  if (k && !raf) raf = requestAnimationFrame(loop);
-  if (!k && raf) { cancelAnimationFrame(raf); raf = 0; }
+  ensureLoop();
 }
 addEventListener('resize', size);

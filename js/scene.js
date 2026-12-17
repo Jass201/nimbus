@@ -2,7 +2,7 @@
 // Everything is drawn in code, so there are no image files to host. Users can still upload their own photo.
 import { $, $$, blobGet, blobSet, prompt, toast } from './core.js';
 import { settings, set } from './settings.js';
-import { setParticles } from './fx.js';
+import { setParticles, setLights } from './fx.js';
 import { refreshVizColors } from './visualizer.js';
 
 export const SCENES = [
@@ -55,16 +55,11 @@ const cur = () => SCENES.find(s => s.id === settings.scene) || SCENES[0];
 /* -------- painter -------- */
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-function paint(scene, img) {
+function paint(scene) {
   const cv = $('#bg'), dpr = Math.min(1.5, devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (img) {
-    const k = Math.max(W / img.width, H / img.height);
-    g.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
-    return;
-  }
   const r = rng(scene.id.length * 7919 + 13);
   const lin = g.createLinearGradient(0, 0, 0, H);
   scene.base.forEach((c, i) => lin.addColorStop(i / (scene.base.length - 1), c));
@@ -108,34 +103,68 @@ function paint(scene, img) {
     }
   }
 
-  // bokeh lights (candles, lamps, city glow)
-  const b = scene.bokeh, [x0, y0, x1, y1] = b.region;
-  g.globalCompositeOperation = 'lighter';
+  // bokeh lights (candles, lamps, city glow) — animated in fx.js so they twinkle and drift
+  const b = scene.bokeh, [x0, y0, x1, y1] = b.region, lights = [];
   for (let i = 0; i < b.n; i++) {
-    const x = (x0 + r() * (x1 - x0)) * W, y = (y0 + r() * (y1 - y0)) * H;
-    const rad = b.r[0] + Math.pow(r(), 2) * (b.r[1] - b.r[0]);
-    const col = b.colors[Math.floor(r() * b.colors.length)], a = b.alpha[0] + r() * (b.alpha[1] - b.alpha[0]);
-    const rg = g.createRadialGradient(x, y, 0, x, y, rad * 3);
-    rg.addColorStop(0, hexA(col, a)); rg.addColorStop(.35, hexA(col, a * .5)); rg.addColorStop(1, hexA(col, 0));
-    g.fillStyle = rg; g.beginPath(); g.arc(x, y, rad * 3, 0, Math.PI * 2); g.fill();
+    lights.push({
+      x: x0 + r() * (x1 - x0), y: y0 + r() * (y1 - y0), r: b.r[0] + Math.pow(r(), 2) * (b.r[1] - b.r[0]),
+      color: b.colors[Math.floor(r() * b.colors.length)], a: b.alpha[0] + r() * (b.alpha[1] - b.alpha[0]),
+      ph: r() * 6.28, sp: .3 + r() * 1.4, dx: (r() - .5) * .004, dy: (r() - .5) * .003,
+    });
   }
-  g.globalCompositeOperation = 'source-over';
+  return lights;
 }
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
 
-/* -------- apply -------- */
-let userImg = null;
-async function loadUserImage() {
-  userImg = null;
+/* -------- user media: photo, GIF or looping video -------- */
+let userMedia = null; // { type: 'image' | 'video', src }
+const isVideoUrl = u => /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(u);
+async function loadUserMedia() {
+  const img = $('#bg-img'), vid = $('#bg-video');
+  if (userMedia?.src?.startsWith('blob:')) URL.revokeObjectURL(userMedia.src);
+  userMedia = null;
   const b = settings.bg;
-  const src = b.kind === 'upload' ? (await blobGet('bgImage').then(x => x && URL.createObjectURL(x))) : b.kind === 'url' ? b.value : null;
-  if (!src) return;
-  userImg = await new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => { toast('Could not load that background image'); res(null); }; i.src = src; });
+  if (b.kind === 'upload') {
+    const blob = await blobGet('bgImage');
+    if (blob) userMedia = { type: b.media || ((blob.type || '').startsWith('video/') ? 'video' : 'image'), src: URL.createObjectURL(blob) };
+  } else if (b.kind === 'url') userMedia = { type: b.media || (isVideoUrl(b.value) ? 'video' : 'image'), src: b.value };
+  img.hidden = vid.hidden = true;
+  if (!userMedia) { vid.removeAttribute('src'); vid.load(); return; }
+  if (userMedia.type === 'video') {
+    img.removeAttribute('src');
+    vid.src = userMedia.src; vid.hidden = false;
+    vid.onerror = () => { toast('Could not play that video. Try an .mp4 or .webm file'); };
+    vid.play().catch(() => { /* autoplay blocked until first click */ addEventListener('pointerdown', () => vid.play().catch(() => { }), { once: true }); });
+  } else {
+    vid.removeAttribute('src'); vid.load();
+    img.onerror = () => toast('Could not load that background image');
+    img.src = userMedia.src; img.hidden = false;
+  }
 }
 
+function applyMotion() {
+  const m = settings.reduceMotion ? 'none' : settings.bgMotion, root = document.documentElement;
+  root.classList.toggle('m-drift', m === 'drift' || m === 'both');
+  parallaxOn = m === 'parallax' || m === 'both';
+  if (!parallaxOn) { root.style.setProperty('--px', 0); root.style.setProperty('--py', 0); }
+  const vid = $('#bg-video');
+  if (!vid.hidden) settings.reduceMotion ? vid.pause() : vid.play().catch(() => { });
+}
+let parallaxOn = false, praf = 0;
+addEventListener('pointermove', e => {
+  if (!parallaxOn || e.pointerType === 'touch') return;
+  cancelAnimationFrame(praf);
+  praf = requestAnimationFrame(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+    root.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+  });
+});
+
+/* -------- apply -------- */
 export async function applyScene() {
   const s = cur(), root = document.documentElement;
   root.dataset.scene = s.id;
@@ -144,10 +173,14 @@ export async function applyScene() {
   root.style.setProperty('--bg-dim', settings.bgDim / 100);
   root.style.setProperty('--bg-blur', settings.bgBlur + 'px');
   document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
-  const fire = $('#fire-glow');
-  if (s.fire && !userImg) { fire.style.left = s.fire[0] * 100 + '%'; fire.style.top = s.fire[1] * 100 + '%'; fire.hidden = false; } else fire.hidden = true;
-  paint(s, userImg);
-  setParticles(settings.particles && !settings.reduceMotion ? s.particles : null);
+  const fire = $('#fire-glow'), own = !!userMedia;
+  if (s.fire && !own) { fire.style.left = s.fire[0] * 100 + '%'; fire.style.top = s.fire[1] * 100 + '%'; fire.hidden = false; } else fire.hidden = true;
+  $('#bg').hidden = own;
+  const lights = own ? [] : paint(s);
+  const calm = settings.reduceMotion;
+  setLights(calm ? lights.map(l => ({ ...l, sp: 0, dx: 0, dy: 0 })) : lights);
+  setParticles(settings.particles && !calm ? s.particles : null);
+  applyMotion();
   $$('.scene-card').forEach(c => c.classList.toggle('on', c.dataset.id === s.id && settings.bg.kind === 'scene'));
   const a = getComputedStyle(root).getPropertyValue('--accent').trim();
   refreshVizColors();
@@ -156,8 +189,8 @@ export async function applyScene() {
 
 export function setScene(id, viaTransition = true) {
   const s = SCENES.find(x => x.id === id); if (!s) return null;
-  set('scene', id); set('bg', { kind: 'scene', value: null }); userImg = null;
-  const go = () => applyScene();
+  set('scene', id); set('bg', { kind: 'scene', value: null });
+  const go = async () => { if (userMedia) await loadUserMedia(); applyScene(); };
   viaTransition && document.startViewTransition && !settings.reduceMotion ? document.startViewTransition(go) : go();
   return s;
 }
@@ -192,17 +225,31 @@ export async function initScene() {
 
   $('#bg-upload').addEventListener('change', async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { await blobSet('bgImage', typeof OffscreenCanvas !== 'undefined' ? await shrink(f) : f); set('bg', { kind: 'upload', value: 'idb' }); await loadUserImage(); applyScene(); toast('Background updated'); }
-    catch { toast('Could not use that image'); }
+    const video = f.type.startsWith('video/'), gif = f.type === 'image/gif';
+    if (video && f.size > 300e6) { toast('That video is over 300 MB. Try a shorter or smaller loop'); e.target.value = ''; return; }
+    try {
+      // keep GIFs and videos untouched so they stay animated; downscale big photos
+      const blob = video || gif || typeof OffscreenCanvas === 'undefined' ? f : await shrink(f);
+      await blobSet('bgImage', blob);
+      set('bg', { kind: 'upload', value: 'idb', media: video ? 'video' : 'image' });
+      await loadUserMedia(); applyScene(); toast(video ? 'Live wallpaper set 🎞️' : gif ? 'Animated background set' : 'Background updated');
+    } catch (err) { console.error(err); toast('Could not use that file (it may be too big for browser storage)'); }
     e.target.value = '';
   });
   $('#bg-url-btn').addEventListener('click', async () => {
-    const r = await prompt('Background image URL', [{ name: 'url', label: 'Direct link to an image', placeholder: 'https://…/photo.jpg' }], 'Use');
-    if (r?.url) { set('bg', { kind: 'url', value: r.url }); await loadUserImage(); applyScene(); }
+    const r = await prompt('Background from a link', [
+      { name: 'url', label: 'Direct link to an image, GIF or video (.mp4 / .webm)', placeholder: 'https://…/loop.mp4' },
+      { name: 'media', label: 'Type', options: [{ value: 'auto', label: 'Detect automatically' }, { value: 'image', label: 'Image or GIF' }, { value: 'video', label: 'Video' }] },
+    ], 'Use');
+    if (!r?.url) return;
+    set('bg', { kind: 'url', value: r.url, media: r.media === 'auto' ? (isVideoUrl(r.url) ? 'video' : 'image') : r.media });
+    await loadUserMedia(); applyScene();
   });
+  const mo = $('#bg-motion'); mo.value = settings.bgMotion;
+  mo.addEventListener('change', () => { set('bgMotion', mo.value); applyMotion(); });
   $('#bg-scene').addEventListener('click', () => setScene(settings.scene));
 
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => paint(cur(), userImg), 150); });
-  await loadUserImage();
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!userMedia) setLights(paint(cur())); }, 150); });
+  await loadUserMedia();
   applyScene();
 }
