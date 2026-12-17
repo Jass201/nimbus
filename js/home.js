@@ -23,65 +23,40 @@ function upcoming() {
   return eventsOn(today).filter(e => !e.start || (e.end || e.start) >= t);
 }
 
+// One short line of chips instead of paragraphs: weather · tasks · next event · (timer)
 function story() {
-  const todos = getTodos(), open = todos.filter(x => !x.done), ev = upcoming();
-  const next = ev.find(e => e.start);
-  const p = [];
-
-  // 1 — your day
-  if (next && open.length) p.push(`You have ${act('tasks', `<span class="hl">${plural(open.length, 'task')}</span>`)} on your list, and <i>${esc(next.title)}</i> at <span class="hl">${next.start}</span>.`);
-  else if (next) p.push(`Your list is clear. Next up is <i>${esc(next.title)}</i> at <span class="hl">${next.start}</span>.`);
-  else if (open.length) p.push(`Your calendar is free for the rest of the day, and ${act('tasks', `<span class="hl">${plural(open.length, 'task')}</span>`)} ${open.length === 1 ? 'is' : 'are'} waiting.`);
-  else p.push(`Nothing on your list and nothing on the calendar. A rare, quiet day.`);
-
-  // 2 — weather
-  const w = getWeatherSnapshot();
-  let code = null;
-  if (w) {
-    const c = w.current, d = w.daily; code = c.weather_code;
-    p.push(`Outside in ${esc(w.place)} it’s <span class="hl">${Math.round(c.temperature_2m)}°</span> and ${describe(code, c.is_day).text.toLowerCase()}, with a high of ${Math.round(d.temperature_2m_max[0])}° and a low of ${Math.round(d.temperature_2m_min[0])}°.`);
-  } else p.push(`${act('loc', 'Tell me where you are')} and I’ll keep an eye on the weather for you.`);
-
-  // 3 — a gentle suggestion
-  const pod = partOfDay(), wet = code != null && code >= 51 && code <= 82, snow = code != null && code >= 71 && code <= 86;
-  const ts = timerState();
-  if (ts.running) p.push(`You’re in a ${ts.label.toLowerCase()} session with <span class="hl">${fmt(ts.left)}</span> to go. Keep going.`);
-  else if (snow) p.push(`Snow like this calls for staying in. Try a ${act('focus:fire', 'fireside focus session')}.`);
-  else if (wet) p.push(`Rain outside? Lean into it with a ${act('focus:rain', 'focus session and rain sounds')}.`);
-  else if (pod === 'night' || pod === 'evening') p.push(`The ${pod} is yours. Maybe ${act('sound:fire', 'some fireplace crackle')} and ${act('view:notes', 'your notes')}.`);
-  else if (open.length) p.push(`A good moment to start on <i>${esc(open.find(t => t.prio)?.text || open[0].text)}</i>. ${act('focus', 'Begin a 25-minute focus')}.`);
-  else p.push(`A bright, open day. ${act('focus', 'Start a focus session')} or ${act('music', 'put some music on')}.`);
-
-  $('#story').innerHTML = p.map(x => `<p>${x}</p>`).join('');
+  const open = getTodos().filter(x => !x.done), next = upcoming().find(e => e.start), w = getWeatherSnapshot(), ts = timerState();
+  const chips = [];
+  if (w) { const d = describe(w.current.weather_code, w.current.is_day); chips.push(`<button class="pill-s" data-act="loc" title="${esc(w.place)}: ${d.text}"><svg class="i"><use href="#wx-${d.key}"/></svg>${Math.round(w.current.temperature_2m)}°</button>`); }
+  else chips.push(`<button class="pill-s" data-act="loc"><svg class="i"><use href="#i-pin"/></svg>Set location</button>`);
+  chips.push(`<button class="pill-s" data-act="tasks"><svg class="i"><use href="#i-check"/></svg>${open.length ? plural(open.length, 'task') : 'All done'}</button>`);
+  if (next) chips.push(`<button class="pill-s" data-act="view:calendar"><svg class="i"><use href="#i-cal"/></svg>${next.start} ${esc(next.title)}</button>`);
+  if (ts.running) chips.push(`<button class="pill-s hot" data-act="view:focus"><svg class="i"><use href="#i-timer"/></svg>${fmt(ts.left)}</button>`);
+  $('#story').innerHTML = chips.join('');
 }
 
 function dayCard() {
   const todos = getTodos(), done = todos.filter(t => t.done).length, total = todos.length, ev = upcoming();
-  const pct = total ? Math.round(done / total * 100) : 0;
   const items = [
-    ...ev.slice(0, 3).map(e => `<div class="next-item" data-act="view:calendar"><span class="t">${e.start || 'All day'}</span><span>${esc(e.title)}</span></div>`),
+    ...ev.slice(0, 3).map(e => `<div class="next-item" data-act="view:calendar"><span class="t">${e.start || '•'}</span><span>${esc(e.title)}</span></div>`),
     ...todos.filter(t => !t.done).slice(0, Math.max(0, 3 - ev.length)).map(t => `<div class="next-item" data-act="view:tasks"><span class="t">${t.prio ? '!' : '○'}</span><span>${esc(t.text)}</span></div>`),
   ];
-  $('#day-badge').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short' });
-  $('#day-body').innerHTML = `
-    <div class="day-stats"><div><small>Tasks done</small><b>${done}/${total}</b></div><div><small>Events left</small><b>${ev.length}</b></div></div>
-    <div class="progress"><i style="width:${pct}%"></i></div>
-    <div class="next-up">${items.join('') || '<div class="foot">Nothing coming up. Add something in Tasks or Calendar.</div>'}</div>
-    <div class="foot">${total ? `${pct}% of your tasks are done` : 'No tasks yet'}</div>`;
+  $('#day-badge').textContent = total ? `${done}/${total}` : '';
+  $('#day-body').innerHTML = `<div class="progress"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+    <div class="next-up">${items.join('') || '<div class="quiet">Nothing planned</div>'}</div>`;
 }
 
 function focusCard() {
   const ts = timerState(), on = ambientOn();
-  $('#streak-badge').textContent = ts.streak ? `${ts.streak}-day streak` : '';
-  const sounds = [['rain', '🌧️ Rain'], ['fire', '🔥 Fire'], ['waves', '🌊 Waves'], ['brown', '🟤 Noise']];
+  $('#streak-badge').innerHTML = ts.streak ? `🔥 ${ts.streak}` : '';
+  const sounds = [['rain', '🌧️', 'Rain'], ['fire', '🔥', 'Fireplace'], ['waves', '🌊', 'Waves'], ['brown', '🟤', 'Brown noise']];
   $('#focus-card-body').innerHTML = `
     <div class="fc-row">
-      <div class="meta"><div class="fc-time">${fmt(ts.left)}</div><small>${ts.label}${ts.intent ? ` · ${esc(ts.intent)}` : ''}</small></div>
+      <div class="meta"><div class="fc-time">${fmt(ts.left)}</div></div>
       <button class="play-btn" data-act="toggle-timer" aria-label="${ts.running ? 'Pause' : 'Start'}"><svg class="i"><use href="#i-${ts.running ? 'pause' : 'play'}"/></svg></button>
     </div>
     <div class="progress"><i style="width:${100 * (1 - ts.left / ts.total)}%"></i></div>
-    <div class="chip-row">${sounds.map(([id, n]) => `<button class="chip ${on.includes(id) ? 'on' : ''}" data-act="sound:${id}">${n}</button>`).join('')}</div>
-    <div class="foot">${plural(ts.sessions, 'session')} today</div>`;
+    <div class="chip-row">${sounds.map(([id, e, n]) => `<button class="chip icon ${on.includes(id) ? 'on' : ''}" data-act="sound:${id}" title="${n}" aria-label="${n}">${e}</button>`).join('')}</div>`;
 }
 
 let raf = 0;
@@ -112,6 +87,6 @@ export function initHome() {
   });
   ['todos', 'events', 'weather', 'settings', 'minute', 'ambient'].forEach(ev => on(ev, renderHome));
   let lastSec = -1;
-  on('focus', ts => { if (ts.left !== lastSec) { lastSec = ts.left; focusCard(); } });
+  on('focus', ts => { if (ts.left !== lastSec) { lastSec = ts.left; focusCard(); if (ts.left % 60 === 0 || ts.left === ts.total) story(); } });
   renderHome();
 }

@@ -39,14 +39,10 @@ function render(data) {
   const wind = data.current_units?.wind_speed_10m || '';
   $('#wx-now').innerHTML = `
     <div class="wx-icon">${wxIcon(w.key)}</div>
-    <div><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${w.text}</div></div>`;
-  $('#wx-days').innerHTML = `<div class="wx-meta" style="grid-column:1/-1">
-      <span>High <b>${Math.round(d.temperature_2m_max[0])}°</b> · Low <b>${Math.round(d.temperature_2m_min[0])}°</b></span>
-      <span>Feels like <b>${Math.round(c.apparent_temperature)}°</b></span>
-      <span><svg class="i"><use href="#i-wind"/></svg>${Math.round(c.wind_speed_10m)} ${esc(wind)}</span>
-      <span><svg class="i"><use href="#i-drop"/></svg>${d.precipitation_probability_max?.[0] ?? 0}%</span></div>` +
+    <div><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${w.text} · ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°</div></div>`;
+  $('#wx-days').innerHTML =
     d.time.slice(1, 6).map((t, i) => `<div class="wx-day">${new Date(t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' })}
-      ${wxIcon(describe(d.weather_code[i + 1]).key)}<b>${Math.round(d.temperature_2m_max[i + 1])}°</b> ${Math.round(d.temperature_2m_min[i + 1])}°</div>`).join('');
+      ${wxIcon(describe(d.weather_code[i + 1]).key)}<b>${Math.round(d.temperature_2m_max[i + 1])}°</b></div>`).join('');
   $('#wx-place').textContent = loc?.name || 'Here';
 }
 
@@ -62,7 +58,7 @@ export async function refreshWeather(force = false) {
     render(last); emit('weather', last);
   } catch (e) {
     console.warn(e);
-    $('#wx-now').innerHTML = `<p class="muted">Couldn't load the weather right now.</p>`;
+    $('#wx-now').innerHTML = `<p class="muted">Weather unavailable</p>`;
   }
 }
 
@@ -81,7 +77,7 @@ function useGeolocation() {
     } catch { }
     setLoc(l);
   }, () => {
-    $('#wx-now').innerHTML = '<p class="muted">Location blocked. Search for your city instead.</p>';
+    $('#wx-now').innerHTML = '<p class="muted">Search for your city</p>';
     $('#wx-search').classList.remove('hidden'); $('#wx-q').focus();
   }, { timeout: 10000 });
 }

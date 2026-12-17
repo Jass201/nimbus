@@ -81,7 +81,7 @@ let askMode = 'ask';
 function setAskMode(m) {
   askMode = m;
   $$('#ask-mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  $('#ask-input').placeholder = m === 'ask' ? 'Ask anything, or tell me what to do…' : 'Search the web…';
+  $('#ask-input').placeholder = m === 'ask' ? 'Ask anything…' : 'Search the web…';
 }
 function initAsk() {
   $('#ask-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setAskMode(b.dataset.mode); $('#ask-input').focus(); } });
@@ -207,6 +207,6 @@ async function boot() {
   const steps = [initScene, initClock, initWeather, initTodo, initCalendar, initMedia, initVisualizer, initFocus, initNotes, initLinks,
     initAssistant, initHome, initPlayer, initAsk, initSettings, initPalette, initKeys, initNav, applyPrefs];
   for (const s of steps) { try { await s(); } catch (err) { console.error(`[nimbus] ${s.name} failed`, err); } }
-  if (!store.get('welcomed2', false)) { store.set('welcomed2', true); setTimeout(() => toast('Welcome to Nimbus. Press S to change the scene, Ctrl/⌘ K for commands'), 1200); }
+  if (!store.get('welcomed2', false)) { store.set('welcomed2', true); setTimeout(() => toast('Press S to change the scene'), 1200); }
 }
 boot();

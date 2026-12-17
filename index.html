@@ -100,14 +100,14 @@
 
       <div class="cards">
         <article class="card" id="card-day">
-          <header class="card-head"><span class="label">Your day</span><span class="badge" id="day-badge"></span></header>
+          <header class="card-head"><span class="label">Today</span><span class="badge" id="day-badge"></span></header>
           <div id="day-body"></div>
         </article>
 
         <article class="card card-wx" data-widget="weather">
-          <header class="card-head"><span class="label">Today’s weather</span>
+          <header class="card-head"><span class="label">Weather</span>
             <button class="loc" id="wx-loc" title="Change location"><svg class="i"><use href="#i-pin"/></svg><span id="wx-place">Set location</span></button></header>
-          <div class="wx-now" id="wx-now"><p class="muted">Allow location or search for your city.</p></div>
+          <div class="wx-now" id="wx-now"></div>
           <div class="wx-days" id="wx-days"></div>
           <form class="wx-search hidden" id="wx-search">
             <input id="wx-q" placeholder="Search a city…" autocomplete="off" />
@@ -127,7 +127,7 @@
           <button type="button" class="on" data-mode="ask"><svg class="i"><use href="#i-spark"/></svg>Ask</button>
           <button type="button" data-mode="search"><svg class="i"><use href="#i-search"/></svg>Search</button>
         </div>
-        <input id="ask-input" placeholder="Ask anything, or tell me what to do…" />
+        <input id="ask-input" placeholder="Ask anything…" />
         <button class="send" type="submit" aria-label="Send"><svg class="i"><use href="#i-arrow-up"/></svg></button>
       </form>
 
@@ -140,7 +140,7 @@
     <!-- FOCUS (pomodoro) -->
     <section class="view view-focus" data-view="focus">
       <blockquote class="quote" id="quote"></blockquote>
-      <input class="intent" id="focus-intent" placeholder="What are you focusing on?" maxlength="80" autocomplete="off" />
+      <input class="intent" id="focus-intent" placeholder="What are you working on?" maxlength="80" autocomplete="off" />
       <div class="pills" id="focus-mode">
         <button class="pill on" data-m="focus">Focus</button>
         <button class="pill" data-m="short">Short Break</button>
@@ -154,9 +154,8 @@
         <button class="round" id="focus-skip" title="Skip to next"><svg class="i"><use href="#i-skip"/></svg></button>
       </div>
       <div class="dots" id="focus-dots"></div>
-      <div class="focus-meta"><span class="chip" id="focus-count">0 sessions today</span><span class="chip warm" id="focus-streak"><svg class="i"><use href="#i-flame"/></svg> 0 day streak</span></div>
+      <div class="focus-meta"><span class="chip warm" id="focus-streak" hidden></span><span id="focus-count" hidden></span></div>
       <div class="soundscape">
-        <div class="eyebrow">Soundscape</div>
         <div class="amb-grid" id="amb-grid"></div>
       </div>
     </section>
@@ -237,7 +236,7 @@
         </div>
       </div>
       <div class="card viz-wrap" id="viz-wrap"><canvas id="viz"></canvas>
-        <div class="viz-hint" id="viz-hint">Reacts to local music, soundscapes, your mic, or captured tab audio.</div></div>
+        <div class="viz-hint" id="viz-hint"></div></div>
     </section>
   </main>
 
@@ -260,7 +259,7 @@
       <div class="media-frame" id="media-frame"></div>
       <div class="media-local hidden" id="media-local">
         <label class="drop" id="local-drop"><input type="file" id="local-files" accept="audio/*" multiple hidden />
-          <span>Drop audio files here or <u>browse</u>. They play on this device and drive the visualizer.</span></label>
+          <span>Drop audio files or <u>browse</u></span></label>
         <audio id="local-audio"></audio>
         <ol class="playlist" id="local-list"></ol>
       </div>
@@ -298,7 +297,7 @@
   <footer class="player" id="player">
     <div class="np">
       <div class="np-art" id="np-art"><svg class="i"><use href="#i-music"/></svg></div>
-      <div class="np-text"><b id="np-title">Nothing playing</b><small id="np-sub">Pick something to listen to</small></div>
+      <div class="np-text"><b id="np-title">Nothing playing</b><small id="np-sub"></small></div>
     </div>
     <div class="pl-ctrl">
       <button class="icon-btn ghost" id="pl-prev" title="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
@@ -331,7 +330,6 @@
         <button class="btn ghost" id="bg-url-btn">Link…</button>
         <button class="btn ghost" id="bg-scene">Use scene</button>
       </div>
-      <p class="muted small">Videos and GIFs loop silently behind everything, like a live wallpaper.</p>
       <label class="field"><span>Motion</span><select id="bg-motion">
         <option value="both">Drift + follow mouse</option><option value="drift">Slow drift</option>
         <option value="parallax">Follow mouse</option><option value="none">Still</option></select></label>

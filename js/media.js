@@ -42,9 +42,9 @@ function renderFrame() {
   if (svc === 'local') { frame.classList.add('hidden'); return; }
   if (!current || current.svc !== svc) {
     const hints = {
-      spotify: 'Paste a Spotify track, album or playlist link.<br><small>Log in to Spotify in this browser for full tracks (otherwise 30s previews).</small>',
-      apple: 'Paste an Apple Music song, album or playlist link.<br><small>Sign in to Apple Music in the player for full playback.</small>',
-      youtube: 'Paste a YouTube Music (or YouTube) song or playlist link.',
+      spotify: 'Paste a Spotify link',
+      apple: 'Paste an Apple Music link',
+      youtube: 'Paste a YouTube Music link',
     };
     frame.innerHTML = `<div class="empty">${hints[svc]}</div>`; return;
   }
@@ -88,9 +88,9 @@ const SVC_NAME = { spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube M
 /** What the player bar should show */
 export function nowPlaying() {
   const a = $('#local-audio');
-  if (tracks[idx] && (svc === 'local' || !a.paused)) return { svc: 'local', title: tracks[idx].name, sub: `Local file · ${idx + 1} of ${tracks.length}`, playing: !a.paused, local: true };
-  if (current) return { svc: current.svc, title: current.name || `${SVC_NAME[current.svc]} ${current.kind || ''}`.trim(), sub: `${SVC_NAME[current.svc]} · open the player to control`, playing: false, local: false };
-  return { svc: null, title: 'Nothing playing', sub: 'Paste a link or drop in your own music', playing: false, local: false };
+  if (tracks[idx] && (svc === 'local' || !a.paused)) return { svc: 'local', title: tracks[idx].name, sub: `${idx + 1} / ${tracks.length}`, playing: !a.paused, local: true };
+  if (current) return { svc: current.svc, title: current.name || `${SVC_NAME[current.svc]} ${current.kind || ''}`.trim(), sub: SVC_NAME[current.svc], playing: false, local: false };
+  return { svc: null, title: 'Nothing playing', sub: '', playing: false, local: false };
 }
 function notify() { emit('media', nowPlaying()); }
 export const hasLocal = () => tracks.length > 0;

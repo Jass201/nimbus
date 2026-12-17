@@ -33,7 +33,7 @@ function render() {
   $('#focus-progress').style.width = (100 * (1 - left / total)) + '%';
   $('#focus-count').textContent = `${sessions.n} session${sessions.n === 1 ? '' : 's'} today`;
   const st = streak();
-  $('#focus-streak').innerHTML = `<svg class="i"><use href="#i-flame"/></svg> ${st} day streak`;
+  const fs = $('#focus-streak'); fs.hidden = !st; fs.innerHTML = `<svg class="i"><use href="#i-flame"/></svg> ${st}`; fs.title = `${st}-day streak`;
   $('#focus-start').textContent = timer ? 'PAUSE' : (left < total ? 'RESUME' : 'START');
   const inCycle = sessions.n % 4;
   $('#focus-dots').innerHTML = [0, 1, 2, 3].map(k => `<i class="${k < inCycle ? 'on' : ''} ${k === inCycle && mode === 'focus' ? 'cur' : ''}"></i>`).join('');
