@@ -54,7 +54,7 @@ export function eventsOn(d) {
 export const getEvents = () => events;
 
 export function addEvent(ev) {
-  const e = { id: uid(), color: '#7c9cff', start: null, end: null, rrule: null, ...ev };
+  const e = { id: uid(), color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f5a524', start: null, end: null, rrule: null, ...ev };
   events.push(e); save(); render(); return e;
 }
 
@@ -141,7 +141,7 @@ export function parseICS(text) {
       id: uid(), uid: v.UID?.value, title: unescapeText(v.SUMMARY?.value || '(untitled)'),
       date: s.date, start: s.time, end: e?.time || null,
       desc: v.DESCRIPTION ? unescapeText(v.DESCRIPTION.value) : '', location: v.LOCATION ? unescapeText(v.LOCATION.value) : '',
-      color: v.COLOR?.value || '#7c9cff', rrule: null, exdates: v.EXDATE || undefined,
+      color: v.COLOR?.value || '#f5a524', rrule: null, exdates: v.EXDATE || undefined,
     };
     if (e) {
       // all-day DTEND is exclusive

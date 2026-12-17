@@ -6,35 +6,32 @@ Nimbus is a free, themeable personal dashboard that runs entirely in the browser
 No accounts, no backend, no API keys. Your data stays on your device (localStorage + IndexedDB).
 It's plain HTML/CSS/JavaScript modules with **no build step**, so it deploys straight to GitHub Pages.
 
-## Layout
+## Design
 
-Nimbus is built to stay calm. The **time, date and weather** sit in the middle of the screen. Your **to-do list and agenda** are in a sidebar on the left. Everything else lives behind small tabs in a **dock at the bottom centre**: Music, Visualizer, Assistant, Focus, Notes and Links. Open one at a time with a click or the keys `1`–`6`.
+Nimbus looks like a cozy evening: an atmospheric, softly animated **scene** in the background (candles, embers, rain on glass…), warm accent colours and calm typography.
+
+- **Home** greets you by name and writes a short story of your day: your tasks, your next event, the weather outside, and a gentle suggestion (rain outside? → a focus session with rain sounds). Below it sit three cards: **Your day**, **Today’s weather** and **Focus**, followed by an **Ask / Search** bar.
+- A **player bar** at the bottom shows what's playing and gives quick access to music, soundscapes, the assistant and the visualizer.
+- The top navigation switches between **Home, Focus, Tasks, Calendar, Notes and Visualizer** (keys `1`–`6`).
 
 ## Features
 
-| Widget | What it does |
+| Section | What it does |
 |---|---|
-| **Clock** | Big clock, greeting with your name, date, and as many world clocks as you like |
-| **Weather** | Current conditions and a 5-day forecast from [Open-Meteo](https://open-meteo.com) (free, no key). Uses geolocation or a city search |
-| **Music** | Official embeds for **Spotify**, **Apple Music** and **YouTube Music**: paste a share link and it plays. Save favourites to a library. There's also a **Local** player for your own audio files |
-| **Visualizer** | 7 animation styles (bars, mirror wave, radial, particles, liquid orb, rings, terrain). Reacts to local music, ambient sounds, the microphone, or **captured tab audio** |
-| **To-do** | Priorities (`!task`), due dates, filters, double-click to edit |
-| **Calendar** | Month view, recurring events, reminders, and **.ics import & export** (works with Google Calendar, Apple Calendar and Outlook files) |
-| **Assistant** | An AI assistant that needs **no API key**. More below |
-| **Focus** | Pomodoro timer with a progress ring, plus a generative **ambient sound mixer** (rain, waves, fireplace, brown/white noise, drone) |
-| **Notes** | Auto-saving scratchpad, downloadable as .txt |
-| **Quick links** | Your favourite sites, with favicons |
+| **Scenes** | 6 procedurally painted scenes: Fireside, Midnight library, Rainy café, Forest dusk, Sakura evening and Snowy cabin. Each has its own accent colour and floating particles (embers, dust, rain, fireflies, petals, snow). You can also upload your own photo, or pick a custom accent |
+| **Weather** | Current conditions and a 5-day forecast from [Open-Meteo](https://open-meteo.com) (free, no key) |
+| **Focus** | A big Pomodoro timer with focus/short/long modes, a “what are you focusing on?” line, session dots, a **daily streak**, a quote of the day, and a generative **soundscape mixer** (rain, waves, fireplace, brown/white noise, drone) |
+| **Music** | Official embeds for **Spotify**, **Apple Music** and **YouTube Music**: paste a share link and it plays. Save favourites, step through them with the player bar, or play your own audio files |
+| **Tasks** | Priorities (`!task`), due dates, filters, double-click to edit |
+| **Calendar** | Month view, recurring events, reminders, and **.ics import & export** |
+| **Notes** | An auto-saving notepad, downloadable as .txt |
+| **Visualizer** | 7 animation styles. Reacts to local music, soundscapes, your microphone, or captured tab audio |
+| **Assistant** | No API key needed (see below) |
 
-You also get:
-
-- **7 themes**: Glass (sleek, Apple-inspired), Lo-Fi, Neon (futuristic), Minimal, Sunset, Terminal and Paper. Each one supports light/dark where it makes sense, and you can pick a custom accent colour.
-- **Backgrounds**: gradient presets, your own uploaded image, or an image URL, with dim, blur and slow drift animation.
-- A **command palette** (`Ctrl/⌘ K`), a web search bar with your choice of engine, and **Zen mode**.
-- Show or hide any widget or dock tab in Settings.
-- Backup export/import as JSON.
+Also included: a command palette (`Ctrl/⌘ K`), quick links, Zen mode, and backup export/import.
 
 ### Keyboard shortcuts
-`1`–`6` open dock apps · `/` search · `Ctrl/⌘ K` commands · `T` next theme · `Z` zen mode · `F` visualizer fullscreen · `,` settings · `Esc` close
+`1`–`6` sections · `/` ask · `Ctrl/⌘ K` commands · `Space` start/pause focus · `S` next scene · `Z` zen · `F` visualizer fullscreen · `,` settings · `Esc` close
 
 ## The assistant (no API needed)
 
@@ -42,7 +39,7 @@ You can switch between three "brains" in the assistant card:
 
 1. **Built-in (default)**: an instant, offline intent engine that can operate the whole dashboard.
    Try: *"add buy milk tomorrow"*, *"schedule dentist friday at 3pm"*, *"what's on this week?"*, *"weather in Tokyo"*,
-   *"timer 10 minutes"*, *"play rain"*, *"neon theme"*, *"5 miles to km"*, *"100 usd to eur"*, *"who is Ada Lovelace?"*, *"define serendipity"*.
+   *"timer 10 minutes"*, *"play rain"*, *"rainy café scene"*, *"5 miles to km"*, *"100 usd to eur"*, *"who is Ada Lovelace?"*, *"define serendipity"*.
    Knowledge answers come from the public Wikipedia and Free Dictionary APIs.
 2. **Chrome on-device AI**: uses the browser's built-in model through the Prompt API, where your Chrome version and device support it.
 3. **Local LLM (WebGPU)**: downloads a small open model once (Qwen 2.5 0.5B up to Phi 3.5 mini) via [WebLLM](https://github.com/mlc-ai/web-llm) and runs it on your GPU. It's private and free after the first download. You'll need a browser with WebGPU (recent Chrome/Edge, or Safari on supported devices).
@@ -74,8 +71,7 @@ Dashboard commands always go to the built-in engine first, so they work in every
 
 ## Customising
 
-- **Add a theme:** copy a `[data-theme="…"]` block in `css/styles.css`, rename it, and add an entry to `THEMES` in `js/settings.js`.
-- **Add a background preset:** add to `PRESETS` in `js/background.js`.
+- **Add a scene:** add an entry to `SCENES` in `js/scene.js`: base colours, light glows, bokeh, accent and a particle type (from `js/fx.js`).
 - **Add a visualizer style:** add a function to `STYLES` in `js/visualizer.js`. It receives the time `t` and can read `freq` and `wave`.
 - **Teach the assistant a command:** add a regex block inside `handle()` in `js/assistant.js`.
 
@@ -83,12 +79,13 @@ Dashboard commands always go to the built-in engine first, so they work in every
 
 ```
 index.html          markup for all widgets
-css/styles.css      themes (CSS variables), layout and animations
+css/styles.css      design system, layout and animations
 js/app.js           bootstrap, layout, settings, command palette, shortcuts
 js/core.js          storage, event bus, helpers
-js/settings.js      settings + theme list
-js/theme.js         theme switching (View Transitions reveal)
-js/background.js    backgrounds
+js/settings.js      settings
+js/scene.js         scenes: painted backgrounds, accents, custom photos
+js/fx.js            floating particles
+js/home.js          greeting, day story and home cards
 js/clock.js         clock & world clocks
 js/weather.js       Open-Meteo weather
 js/media.js         Spotify / Apple Music / YouTube Music embeds + local player

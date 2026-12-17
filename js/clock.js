@@ -1,46 +1,25 @@
-import { $, store, esc, prompt, toast } from './core.js';
+import { $, store, esc, emit } from './core.js';
 import { settings } from './settings.js';
 
 let worldClocks = store.get('worldClocks', []);
 
 export function fmtTime(d, tz, opts = {}) {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit', minute: '2-digit', hour12: !settings.clock24, timeZone: tz, ...opts,
-  }).format(d);
+  return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: !settings.clock24, timeZone: tz, ...opts }).format(d);
 }
 
-function greeting(h) {
-  const n = settings.name ? `, ${settings.name}` : '';
-  if (h < 5) return `Still up${n}? 🌙`;
-  if (h < 12) return `Good morning${n}`;
-  if (h < 18) return `Good afternoon${n}`;
-  return `Good evening${n}`;
+export function partOfDay(h = new Date().getHours()) {
+  if (h < 5) return 'night'; if (h < 12) return 'morning'; if (h < 18) return 'afternoon'; return 'evening';
 }
 
+let lastMinute = -1;
 function render() {
   const now = new Date();
-  const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
-  const pad = n => String(n).padStart(2, '0');
-  let hh = settings.clock24 ? pad(h) : String(h % 12 || 12);
-  let html = `${hh}:${pad(m)}`;
-  if (settings.clockSeconds) html += `<span class="sec">${pad(s)}</span>`;
-  if (!settings.clock24) html += `<span class="ampm">${h < 12 ? 'AM' : 'PM'}</span>`;
-  const t = $('#time');
-  if (t.innerHTML !== html) t.innerHTML = html;
-  $('#date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('#greeting').textContent = greeting(h);
-  document.title = settings.clockSeconds ? 'Nimbus' : `${hh}:${pad(m)} · Nimbus`;
-  renderWorld(now);
-}
-
-function renderWorld(now) {
+  $('#time').textContent = fmtTime(now);
+  $('#date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const wrap = $('#world-clocks');
-  const html = worldClocks.map((w, i) => {
-    let t = '';
-    try { t = fmtTime(now, w.tz); } catch { t = '—'; }
-    return `<div class="wc"><span class="muted">${esc(w.label)}</span><b>${t}</b><button class="x" data-i="${i}" aria-label="Remove">✕</button></div>`;
-  }).join('');
+  const html = worldClocks.map((w, i) => { let t = '—'; try { t = fmtTime(now, w.tz); } catch { } return `<span class="wc" data-i="${i}" title="Click to remove">${esc(w.label)} <b>${t}</b></span>`; }).join('');
   if (wrap.dataset.html !== html) { wrap.innerHTML = html; wrap.dataset.html = html; }
+  if (now.getMinutes() !== lastMinute) { lastMinute = now.getMinutes(); emit('minute', now); }
 }
 
 export function addWorldClock(tz, label) {
@@ -56,29 +35,11 @@ export function findTimeZone(query) {
 
 export function initClock() {
   render();
-  // tick aligned to the second
   const tick = () => { render(); setTimeout(tick, 1000 - (Date.now() % 1000)); };
   setTimeout(tick, 1000 - (Date.now() % 1000));
-
-  // datalist of time zones for the add dialog
-  if (Intl.supportedValuesOf) {
-    const dl = document.createElement('datalist'); dl.id = 'tz-list';
-    dl.innerHTML = Intl.supportedValuesOf('timeZone').map(z => `<option value="${z}">`).join('');
-    document.body.append(dl);
-  }
-  $('#wc-add').addEventListener('click', async () => {
-    const r = await prompt('Add world clock', [
-      { name: 'tz', label: 'City or time zone', placeholder: 'e.g. Tokyo or America/New_York', list: 'tz-list' },
-      { name: 'label', label: 'Label (optional)' },
-    ], 'Add');
-    if (!r?.tz) return;
-    const tz = r.tz.includes('/') ? r.tz : findTimeZone(r.tz);
-    if (!tz) return toast('Time zone not found — try a big city like “Tokyo”');
-    addWorldClock(tz, r.label);
-  });
   $('#world-clocks').addEventListener('click', e => {
-    const b = e.target.closest('.x'); if (!b) return;
-    worldClocks.splice(+b.dataset.i, 1); store.set('worldClocks', worldClocks); render();
+    const c = e.target.closest('.wc'); if (!c) return;
+    worldClocks.splice(+c.dataset.i, 1); store.set('worldClocks', worldClocks); render();
   });
 }
 export { render as renderClock };

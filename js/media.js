@@ -1,5 +1,5 @@
 // Media player: Spotify, Apple Music and YouTube Music via their official embeds, plus a local file player.
-import { $, store, esc, toast, prompt, uid } from './core.js';
+import { $, store, esc, toast, prompt, uid, emit } from './core.js';
 import { audio, setLive } from './audio.js';
 
 const COLORS = { spotify: '#1db954', apple: '#fa2d48', youtube: '#ff0033', local: '#8b8bff' };
@@ -63,7 +63,7 @@ function renderLibrary() {
 
 function setSvc(s) {
   svc = s; store.set('mediaSvc', s);
-  document.querySelectorAll('#media-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.svc === s));
+  document.querySelectorAll('#media-tabs button').forEach(t => t.classList.toggle('on', t.dataset.svc === s));
   $('#media-local').classList.toggle('hidden', s !== 'local');
   $('#media-form').classList.toggle('hidden', s === 'local');
   $('#media-frame').classList.toggle('hidden', s === 'local');
@@ -73,14 +73,33 @@ function setSvc(s) {
 export function play(url) {
   const e = toEmbed(url);
   if (!e) { toast('That link isn’t a Spotify, Apple Music or YouTube Music link'); return false; }
-  current = { ...e, url }; store.set('mediaNow', current);
-  setSvc(e.svc); return true;
+  const lib = library.find(i => i.url === url);
+  current = { ...e, url, name: lib?.name || null }; store.set('mediaNow', current);
+  setSvc(e.svc); notify(); return true;
 }
 export function playByName(q) {
   q = q.toLowerCase();
   const hit = library.find(i => i.name.toLowerCase().includes(q));
   if (hit) { play(hit.url); return hit; }
   return null;
+}
+
+const SVC_NAME = { spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music', local: 'Local files' };
+/** What the player bar should show */
+export function nowPlaying() {
+  const a = $('#local-audio');
+  if (tracks[idx] && (svc === 'local' || !a.paused)) return { svc: 'local', title: tracks[idx].name, sub: `Local file · ${idx + 1} of ${tracks.length}`, playing: !a.paused, local: true };
+  if (current) return { svc: current.svc, title: current.name || `${SVC_NAME[current.svc]} ${current.kind || ''}`.trim(), sub: `${SVC_NAME[current.svc]} · open the player to control`, playing: false, local: false };
+  return { svc: null, title: 'Nothing playing', sub: 'Paste a link or drop in your own music', playing: false, local: false };
+}
+function notify() { emit('media', nowPlaying()); }
+export const hasLocal = () => tracks.length > 0;
+export function togglePlayLocal() { const a = $('#local-audio'); if (!tracks.length) return false; a.paused ? a.play().catch(() => { }) : a.pause(); return true; }
+export function step(dir) {
+  if (tracks.length && (svc === 'local' || !$('#local-audio').paused)) { loadTrack((idx + dir + tracks.length) % tracks.length); return; }
+  if (!library.length) return;
+  const i = library.findIndex(x => x.url === current?.url);
+  play(library[(i + dir + library.length) % library.length].url);
 }
 
 /* ---------------- local player ---------------- */
@@ -90,6 +109,7 @@ function loadTrack(i) {
   idx = i; const a = $('#local-audio');
   a.src = tracks[i].url; a.play().catch(() => { });
   document.querySelectorAll('#local-list li').forEach((li, j) => li.classList.toggle('on', j === i));
+  notify();
 }
 function addFiles(files) {
   const list = [...files].filter(f => f.type.startsWith('audio/'));
@@ -100,9 +120,9 @@ function addFiles(files) {
 }
 
 export function initMedia() {
-  if (!current) { const u = library[0]?.url || 'https://www.youtube.com/watch?v=jfKfPfyJRdk'; current = { ...toEmbed(u), url: u }; }
-  setSvc(svc);
-  $('#media-tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setSvc(b.dataset.svc); });
+  if (!current) { const it = library[0] || { url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk', name: 'lofi hip hop radio' }; current = { ...toEmbed(it.url), url: it.url, name: it.name }; }
+  setSvc(svc); setTimeout(notify);
+  $('#media-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSvc(b.dataset.svc); });
   $('#media-form').addEventListener('submit', e => { e.preventDefault(); if (play($('#media-url').value)) $('#media-url').value = ''; });
   $('#media-save').addEventListener('click', async () => {
     const urlIn = $('#media-url').value.trim() || current?.url;
@@ -123,9 +143,9 @@ export function initMedia() {
   a.addEventListener('play', () => {
     const { ctx, out } = audio();
     if (!srcNode) { srcNode = ctx.createMediaElementSource(a); srcNode.connect(out); }
-    setLive('local', true);
+    setLive('local', true); notify();
   });
-  a.addEventListener('pause', () => setLive('local', false));
+  a.addEventListener('pause', () => { setLive('local', false); notify(); });
   a.addEventListener('ended', () => { setLive('local', false); if (idx + 1 < tracks.length) loadTrack(idx + 1); });
   $('#local-files').addEventListener('change', e => addFiles(e.target.files));
   $('#local-list').addEventListener('click', e => { const li = e.target.closest('li'); if (li) loadTrack([...li.parentNode.children].indexOf(li)); });

@@ -10,7 +10,7 @@ export function appendNote(text) {
 export function initNotes() {
   const ta = $('#notes');
   ta.value = store.get('notes', '');
-  const meta = () => { const w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; $('#notes-meta').textContent = `${w} words`; };
+  const meta = () => { const w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; $('#notes-meta').textContent = w ? `${w} words` : ''; };
   let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => store.set('notes', ta.value), 300); meta(); });
   meta();
   $('#notes-dl').addEventListener('click', () => download(`nimbus-notes-${ymd(new Date())}.txt`, ta.value));
@@ -28,9 +28,9 @@ let links = store.get('links', [
 function render() {
   $('#links').innerHTML = links.map((l, i) => {
     let host = ''; try { host = new URL(l.url).hostname; } catch { }
-    return `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
-      <span class="ico"><img src="https://www.google.com/s2/favicons?domain=${esc(host)}&sz=64" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(l.name[0] || '?').toUpperCase()}'))"></span>
-      <span>${esc(l.name)}</span><button class="x" data-i="${i}" aria-label="Remove">✕</button></a>`;
+    return `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-name="${esc(l.name)}" aria-label="${esc(l.name)}">
+      <img src="https://www.google.com/s2/favicons?domain=${esc(host)}&sz=64" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(l.name[0] || '?').toUpperCase()}'))">
+      <button class="x" data-i="${i}" aria-label="Remove">✕</button></a>`;
   }).join('');
 }
 export function addLink(name, url) {

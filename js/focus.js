@@ -1,20 +1,44 @@
 // Focus timer (Pomodoro) + generative ambient sounds (no audio files needed).
-import { $, $$, store, toast } from './core.js';
+import { $, $$, store, toast, emit, esc, ymd } from './core.js';
 import { audio, setLive } from './audio.js';
 
 const DUR = { focus: 25, short: 5, long: 15 };
+const LABEL = { focus: 'Focus', short: 'Short break', long: 'Long break' };
 let mode = 'focus', total = DUR.focus * 60, left = total, timer = null, endAt = 0;
 let sessions = store.get('focusSessions', { date: new Date().toDateString(), n: 0 });
 if (sessions.date !== new Date().toDateString()) sessions = { date: new Date().toDateString(), n: 0 };
-const CIRC = 2 * Math.PI * 52;
+let days = store.get('focusDays', []); // ymd strings with ≥1 finished focus session
 
-function fmt(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+export function streak() {
+  const set = new Set(days); let n = 0; const d = new Date();
+  if (!set.has(ymd(d))) d.setDate(d.getDate() - 1); // today not done yet: count up to yesterday
+  while (set.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+export const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+const QUOTES = [
+  ['Breathe. Let go. And remind yourself that this very moment is the only one you know you have for sure.', 'Oprah Winfrey'],
+  ['The secret of getting ahead is getting started.', 'Mark Twain'],
+  ['Concentrate all your thoughts upon the work in hand.', 'Alexander Graham Bell'],
+  ['It always seems impossible until it’s done.', 'Nelson Mandela'],
+  ['Simplicity is the ultimate sophistication.', 'Leonardo da Vinci'],
+  ['Well done is better than well said.', 'Benjamin Franklin'],
+  ['The best way out is always through.', 'Robert Frost'],
+  ['Slow down. Calm down. Don’t worry. Don’t hurry. Trust the process.', 'Alexandra Stoddard'],
+];
+
 function render() {
   $('#focus-time').textContent = fmt(left);
-  $('#focus-ring').style.strokeDashoffset = CIRC * (1 - left / total);
+  $('#focus-progress').style.width = (100 * (1 - left / total)) + '%';
   $('#focus-count').textContent = `${sessions.n} session${sessions.n === 1 ? '' : 's'} today`;
-  $('#focus-start').textContent = timer ? 'Pause' : (left < total ? 'Resume' : 'Start');
-  if (timer) document.title = `${fmt(left)} · ${mode === 'focus' ? 'Focus' : 'Break'}`;
+  const st = streak();
+  $('#focus-streak').innerHTML = `<svg class="i"><use href="#i-flame"/></svg> ${st} day streak`;
+  $('#focus-start').textContent = timer ? 'PAUSE' : (left < total ? 'RESUME' : 'START');
+  const inCycle = sessions.n % 4;
+  $('#focus-dots').innerHTML = [0, 1, 2, 3].map(k => `<i class="${k < inCycle ? 'on' : ''} ${k === inCycle && mode === 'focus' ? 'cur' : ''}"></i>`).join('');
+  if (timer) document.title = `${fmt(left)} · ${LABEL[mode]}`; else if (document.title.includes('·')) document.title = 'Nimbus';
+  emit('focus', timerState());
 }
 
 function chime() {
@@ -31,7 +55,7 @@ function chime() {
 
 function done() {
   stop(); chime();
-  if (mode === 'focus') { sessions.n++; store.set('focusSessions', sessions); }
+  if (mode === 'focus') { sessions.n++; store.set('focusSessions', sessions); const t = ymd(new Date()); if (!days.includes(t)) { days.push(t); days = days.slice(-400); store.set('focusDays', days); } }
   const msg = mode === 'focus' ? 'Focus session complete — take a break ☕' : 'Break over — back to it 💪';
   toast(msg);
   if (window.Notification?.permission === 'granted') new Notification('Nimbus', { body: msg });
@@ -48,10 +72,12 @@ export function stop() { clearInterval(timer); timer = null; render(); }
 export function reset() { stop(); left = total; render(); }
 export function setMode(m, autostart = false) {
   mode = m; stop(); total = left = DUR[m] * 60;
-  $$('#focus-mode .tab').forEach(t => t.classList.toggle('active', t.dataset.m === m));
+  $$('#focus-mode .pill').forEach(t => t.classList.toggle('on', t.dataset.m === m));
   render(); if (autostart) start();
 }
-export const timerState = () => ({ running: !!timer, left, mode });
+export const timerState = () => ({ running: !!timer, left, total, mode, label: LABEL[mode], sessions: sessions.n, streak: streak(), intent: store.get('focusIntent', '') });
+export const toggleTimer = () => (timer ? stop() : start());
+export function skip() { stop(); if (mode === 'focus') { left = 0; done(); } else setMode('focus'); }
 
 /* ---------------- ambient sound generator ---------------- */
 const SOUNDS = [
@@ -122,21 +148,33 @@ export function toggleAmbient(id, force) {
   const v = (ambVol[id] ?? 60) / 100;
   a.gain.gain.cancelScheduledValues(ctx.currentTime);
   a.gain.gain.setTargetAtTime(a.on ? v * (id === 'white' ? .35 : .8) : 0, ctx.currentTime, .4);
-  $(`.amb[data-id="${id}"]`)?.classList.toggle('on', a.on);
+  $$(`.amb[data-id="${id}"]`).forEach(el => el.classList.toggle('on', a.on));
+  emit('ambient', ambientOn());
   setLive('ambient', Object.values(amb).some(x => x.on));
   return a.on;
 }
 export const AMBIENT = SOUNDS;
+export const ambientOn = () => SOUNDS.filter(x => amb[x.id]?.on).map(x => x.id);
 
 export function initFocus() {
-  $('#amb-grid').innerHTML = SOUNDS.map(s => `<div class="amb" data-id="${s.id}"><div class="lbl"><span>${s.name}</span></div><input type="range" min="0" max="100" value="${ambVol[s.id] ?? 60}" aria-label="${s.name} volume" /></div>`).join('');
-  $('#amb-grid').addEventListener('click', e => { const c = e.target.closest('.amb'); if (c && e.target.type !== 'range') toggleAmbient(c.dataset.id); });
-  $('#amb-grid').addEventListener('input', e => {
-    const id = e.target.closest('.amb').dataset.id; ambVol[id] = +e.target.value; store.set('ambVol', ambVol);
-    if (amb[id]?.on) toggleAmbient(id, true); else toggleAmbient(id, true);
+  const chipHtml = SOUNDS.map(s => `<label class="amb" data-id="${s.id}"><span>${s.name}</span><input type="range" min="0" max="100" value="${ambVol[s.id] ?? 60}" aria-label="${s.name} volume" /></label>`).join('');
+  ['#amb-grid', '#amb-grid-mini'].forEach(sel => {
+    const g = $(sel); if (!g) return; g.innerHTML = chipHtml;
+    g.addEventListener('click', e => { const c = e.target.closest('.amb'); if (c && e.target.type !== 'range') { e.preventDefault(); toggleAmbient(c.dataset.id); } });
+    g.addEventListener('input', e => {
+      const id = e.target.closest('.amb').dataset.id; ambVol[id] = +e.target.value; store.set('ambVol', ambVol);
+      $$(`.amb[data-id="${id}"] input`).forEach(r => { if (r !== e.target) r.value = e.target.value; });
+      if (amb[id]?.on) toggleAmbient(id, true);
+    });
   });
-  $('#focus-start').addEventListener('click', () => timer ? stop() : start());
+  $('#focus-start').addEventListener('click', toggleTimer);
   $('#focus-reset').addEventListener('click', reset);
-  $('#focus-mode').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setMode(b.dataset.m); });
+  $('#focus-skip').addEventListener('click', skip);
+  $('#focus-mode').addEventListener('click', e => { const b = e.target.closest('.pill'); if (b) setMode(b.dataset.m); });
+  const intent = $('#focus-intent'); intent.value = store.get('focusIntent', '');
+  intent.addEventListener('input', () => { store.set('focusIntent', intent.value); emit('focus', timerState()); });
+  intent.addEventListener('keydown', e => { if (e.key === 'Enter') { intent.blur(); if (!timer) start(); } });
+  const [q, a] = QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length];
+  $('#quote').innerHTML = `“${esc(q)}”<cite>— ${esc(a)}</cite>`;
   render();
 }

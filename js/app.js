@@ -1,73 +1,98 @@
-// Nimbus — app bootstrap: layout, settings drawer, command palette, shortcuts.
-import { $, $$, store, toast, download, on } from './core.js';
-import { settings, set, THEMES } from './settings.js';
-import { initTheme, applyTheme, nextTheme } from './theme.js';
+// Nimbus — app bootstrap: navigation, sheets, player bar, ask bar, settings, palette, shortcuts.
+import { $, $$, store, toast, download, on, emit } from './core.js';
+import { settings, set } from './settings.js';
+import { initScene, SCENES, setScene, nextScene } from './scene.js';
 import { initClock, renderClock } from './clock.js';
 import { initWeather, refreshWeather } from './weather.js';
 import { initTodo } from './todo.js';
 import { initCalendar, renderCalendar } from './calendar.js';
-import { initMedia, setMediaService } from './media.js';
+import { initMedia, setMediaService, nowPlaying, togglePlayLocal, hasLocal, step } from './media.js';
 import { initVisualizer, setVizStyle, VIZ_STYLES, toggleVizFullscreen } from './visualizer.js';
-import { initFocus, setMode, toggleAmbient, AMBIENT, stop as stopTimer, timerState } from './focus.js';
+import { initFocus, setMode, toggleAmbient, AMBIENT, toggleTimer } from './focus.js';
 import { initNotes, initLinks } from './extras.js';
-import { initBackground, PRESETS, setBackground } from './background.js';
 import { initAssistant, send } from './assistant.js';
+import { initHome, renderHome } from './home.js';
 
-const WIDGETS = [
-  ['weather', 'Weather'], ['todo', 'To-do'], ['calendar', 'Calendar'], ['media', 'Music'], ['visualizer', 'Visualizer'],
-  ['assistant', 'Assistant'], ['focus', 'Focus'], ['notes', 'Notes'], ['links', 'Quick links'],
-];
-const TABS = ['media', 'visualizer', 'assistant', 'focus', 'notes', 'links'];
+const VIEWS = ['home', 'focus', 'tasks', 'calendar', 'notes', 'visualizer'];
+let view = 'home';
 
-/* ---------------- layout: show/hide widgets ---------------- */
-function applyLayout() {
-  WIDGETS.forEach(([id]) => {
-    const hidden = settings.hidden.includes(id);
-    $$(`[data-widget="${id}"]`).forEach(el => el.classList.toggle('hidden', hidden && !TABS.includes(id)));
-    $(`.dock-tab[data-tab="${id}"]`)?.classList.toggle('hidden', hidden);
-    if (hidden && openTab === id) toggleTab(id, false);
-  });
-  const sideEmpty = ['todo', 'calendar'].every(id => settings.hidden.includes(id));
-  $('#sidebar').classList.toggle('hidden', sideEmpty);
-  $('#dock').classList.toggle('hidden', TABS.every(id => settings.hidden.includes(id)));
-}
-function initLayout() {
-  applyLayout();
-  $('#widget-toggles').innerHTML = WIDGETS.map(([id, name]) => `<label>${name}<input type="checkbox" class="switch" data-w="${id}" ${settings.hidden.includes(id) ? '' : 'checked'}></label>`).join('');
-  $('#widget-toggles').addEventListener('change', e => {
-    const id = e.target.dataset.w;
-    set('hidden', e.target.checked ? settings.hidden.filter(x => x !== id) : [...settings.hidden, id]);
-    applyLayout();
-  });
+/* ---------------- views ---------------- */
+export function navigate(v) {
+  if (!VIEWS.includes(v)) return;
+  view = v;
+  const swap = () => {
+    $$('.view').forEach(s => s.classList.toggle('active', s.dataset.view === v));
+    $$('#nav .tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  };
+  document.startViewTransition && !settings.reduceMotion ? document.startViewTransition(swap) : swap();
+  if (v === 'home') renderHome();
+  if (v === 'visualizer') setTimeout(() => dispatchEvent(new Event('resize')), 50);
+  history.replaceState(null, '', v === 'home' ? location.pathname : '#' + v);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ---------------- dock: small tabs that open one panel at a time ---------------- */
-let openTab = null;
-export function toggleTab(id, force) {
-  const show = force ?? openTab !== id;
-  $$('.dock-panel > .card').forEach(c => c.classList.toggle('open', show && c.dataset.widget === id));
-  $$('.dock-tab').forEach(t => t.classList.toggle('active', show && t.dataset.tab === id));
-  openTab = show ? id : null;
-  if (show) {
-    window.dispatchEvent(new Event('resize'));
-    const focusEl = { assistant: '#ai-input', notes: '#notes', media: '#media-url' }[id];
-    if (focusEl && matchMedia('(pointer: fine)').matches) setTimeout(() => $(focusEl)?.focus({ preventScroll: true }), 120);
-  }
+/* ---------------- sheets ---------------- */
+let openSheetId = null;
+export function sheet(id, force) {
+  const show = force ?? openSheetId !== id;
+  $$('.sheet').forEach(s => { const on = show && s.id === 'sheet-' + id; s.classList.toggle('open', on); s.setAttribute('aria-hidden', !on); });
+  openSheetId = show ? id : null;
+  $('#pl-expand').classList.toggle('on', openSheetId === 'player');
+  $('#pl-chat').classList.toggle('on', openSheetId === 'chat');
+  $('#pl-sounds').classList.toggle('on', openSheetId === 'sounds');
+  if (show && id === 'chat' && matchMedia('(pointer: fine)').matches) setTimeout(() => $('#ai-input').focus({ preventScroll: true }), 150);
 }
-function initDock() {
-  $('#dock').addEventListener('click', e => { const t = e.target.closest('.dock-tab'); if (t) toggleTab(t.dataset.tab); });
+
+/* ---------------- player bar ---------------- */
+function renderPlayer(np = nowPlaying()) {
+  $('#np-title').textContent = np.title; $('#np-sub').textContent = np.sub;
+  const art = $('#np-art'); art.className = 'np-art' + (np.svc ? ' svc-' + np.svc : '') + (np.playing ? ' spin' : '');
+  $('#pl-play use').setAttribute('href', np.playing ? '#i-pause' : '#i-play');
+}
+function initPlayer() {
+  $('#pl-play').addEventListener('click', () => { if (!(hasLocal() && togglePlayLocal())) sheet('player'); });
+  $('#pl-prev').addEventListener('click', () => step(-1));
+  $('#pl-next').addEventListener('click', () => step(1));
+  $('#pl-expand').addEventListener('click', () => sheet('player'));
+  $('#pl-chat').addEventListener('click', () => sheet('chat'));
+  $('#pl-sounds').addEventListener('click', () => sheet('sounds'));
+  $('#pl-viz').addEventListener('click', () => navigate('visualizer'));
+  $('.np').addEventListener('click', () => sheet('player'));
+  const a = $('#local-audio');
+  $('#pl-vol').addEventListener('input', e => a.volume = e.target.value / 100);
+  a.addEventListener('timeupdate', () => $('#pl-progress').style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%');
+  $('.pl-progress').addEventListener('click', e => { if (a.duration) { const r = e.currentTarget.getBoundingClientRect(); a.currentTime = (e.clientX - r.left) / r.width * a.duration; } });
+  $$('[data-close]').forEach(b => b.addEventListener('click', () => sheet(null, false)));
   document.addEventListener('pointerdown', e => {
-    if (!openTab) return;
-    if (e.target.closest('.dock, .dock-panel > .card.open, dialog, .palette, .drawer, .toasts')) return;
-    toggleTab(openTab, false);
+    if (!openSheetId || e.target.closest('.sheet-card, .player, dialog, .palette, .drawer, .askbar, .toasts')) return;
+    sheet(null, false);
   });
-  // live indicators: timer countdown on the Focus tab, dot when sound is playing
-  setInterval(() => {
-    const ts = timerState(), f = $('.dock-tab[data-tab="focus"]');
-    $('.lbl', f).textContent = ts.running ? `${String(Math.floor(ts.left / 60)).padStart(2, '0')}:${String(ts.left % 60).padStart(2, '0')}` : 'Focus';
-    f.classList.toggle('live', ts.running || !!$('.amb.on'));
-    $('.dock-tab[data-tab="media"]').classList.toggle('live', !$('#local-audio').paused);
-  }, 500);
+  on('media', renderPlayer);
+  on('open-sheet', id => sheet(id, true));
+  renderPlayer();
+}
+
+/* ---------------- ask bar ---------------- */
+const ENGINES = {
+  ddg: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=',
+  brave: 'https://search.brave.com/search?q=', wiki: 'https://en.wikipedia.org/w/index.php?search=', yt: 'https://www.youtube.com/results?search_query=',
+};
+let askMode = 'ask';
+function setAskMode(m) {
+  askMode = m;
+  $$('#ask-mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#ask-input').placeholder = m === 'ask' ? 'Ask anything, or tell me what to do…' : 'Search the web…';
+}
+function initAsk() {
+  $('#ask-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setAskMode(b.dataset.mode); $('#ask-input').focus(); } });
+  $('#ask-form').addEventListener('submit', e => {
+    e.preventDefault(); const q = $('#ask-input').value.trim(); if (!q) return;
+    if (askMode === 'search') {
+      const url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) ? 'https://' + q : ENGINES[settings.searchEngine] + encodeURIComponent(q);
+      window.open(url, '_blank', 'noopener');
+    } else { sheet('chat', true); send(q); }
+    $('#ask-input').value = '';
+  });
 }
 
 /* ---------------- settings drawer ---------------- */
@@ -76,88 +101,68 @@ function initSettings() {
   $('#btn-settings').addEventListener('click', () => openDrawer(true));
   $('#settings-close').addEventListener('click', () => openDrawer(false));
   $('#scrim').addEventListener('click', () => openDrawer(false));
-
-  const bind = (sel, key, prop = 'value', after) => {
-    const el = $(sel); el[prop] = settings[key];
-    el.addEventListener(prop === 'checked' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
-      let v = el[prop]; if (key === 'weekStart') v = +v; set(key, v); after?.();
+  $('#btn-scene').addEventListener('click', () => { const s = nextScene(); toast(`${s.name}: ${s.desc}`); });
+  const bind = (sel, key, after) => {
+    const el = $(sel), isBox = el.type === 'checkbox';
+    isBox ? el.checked = settings[key] : el.value = settings[key];
+    el.addEventListener(isBox || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      let v = isBox ? el.checked : el.value; if (key === 'weekStart') v = +v; set(key, v); after?.();
     });
   };
-  bind('#user-name', 'name', 'value', renderClock);
-  bind('#clock24', 'clock24', 'checked', renderClock);
-  bind('#clock-sec', 'clockSeconds', 'checked', renderClock);
-  bind('#units', 'units', 'value', () => refreshWeather(true));
-  bind('#week-start', 'weekStart', 'value', renderCalendar);
+  bind('#user-name', 'name', renderHome);
+  bind('#clock24', 'clock24', renderClock);
+  bind('#units', 'units', () => refreshWeather(true));
+  bind('#week-start', 'weekStart', renderCalendar);
+  bind('#search-engine', 'searchEngine');
+  bind('#show-links', 'showLinks', applyPrefs);
+  bind('#show-quote', 'showQuote', applyPrefs);
 
-  $('#backup-export').addEventListener('click', () => download(`nimbus-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'nimbus', version: 1, data: store.dump() }, null, 2), 'application/json'));
+  $('#backup-export').addEventListener('click', () => download(`nimbus-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'nimbus', version: 2, data: store.dump() }, null, 2), 'application/json'));
   $('#backup-import').addEventListener('change', async e => {
-    try {
-      const j = JSON.parse(await e.target.files[0].text());
-      if (j.app !== 'nimbus') throw new Error();
-      store.load(j.data); toast('Backup restored — reloading…'); setTimeout(() => location.reload(), 800);
-    } catch { toast('That isn’t a Nimbus backup file'); }
+    try { const j = JSON.parse(await e.target.files[0].text()); if (j.app !== 'nimbus') throw 0; store.load(j.data); toast('Backup restored, reloading…'); setTimeout(() => location.reload(), 800); }
+    catch { toast('That isn’t a Nimbus backup file'); }
   });
   $('#reset-all').addEventListener('click', () => {
     if (!confirm('Erase all Nimbus data on this device (tasks, events, notes, settings)? This cannot be undone.')) return;
     store.clear(); indexedDB.deleteDatabase('nimbus'); location.reload();
   });
 }
-
-/* ---------------- search ---------------- */
-const ENGINES = {
-  ddg: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=',
-  brave: 'https://search.brave.com/search?q=', wiki: 'https://en.wikipedia.org/w/index.php?search=', yt: 'https://www.youtube.com/results?search_query=',
-};
-function initSearch() {
-  const sel = $('#search-engine'); sel.value = settings.searchEngine;
-  sel.addEventListener('change', () => set('searchEngine', sel.value));
-  $('#search-form').addEventListener('submit', e => {
-    e.preventDefault(); const q = $('#search-input').value.trim(); if (!q) return;
-    if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) && !q.includes(' ')) window.open('https://' + q, '_blank', 'noopener');
-    else if (q.startsWith('>')) { send(q.slice(1)); $('#search-input').value = ''; toggleTab('assistant', true); return; }
-    else window.open(ENGINES[sel.value] + encodeURIComponent(q), '_blank', 'noopener');
-    $('#search-input').value = '';
-  });
+function applyPrefs() {
+  $('#links-row').classList.toggle('hidden', !settings.showLinks);
+  $('#quote').classList.toggle('hidden', !settings.showQuote);
 }
 
 /* ---------------- command palette ---------------- */
 function commands() {
   return [
-    ...THEMES.map(t => ({ name: `Theme: ${t.name}`, hint: t.desc, run: () => { set('theme', t.id); applyTheme(true); } })),
-    { name: 'Appearance: Dark', run: () => { set('appearance', 'dark'); applyTheme(true); } },
-    { name: 'Appearance: Light', run: () => { set('appearance', 'light'); applyTheme(true); } },
-    { name: 'Appearance: Match system', run: () => { set('appearance', 'auto'); applyTheme(true); } },
-    ...PRESETS.map(p => ({ name: `Background: ${p.id}`, run: () => setBackground('preset', p.id) })),
-    { name: 'Background: Theme default', run: () => setBackground('theme', null) },
-    ...VIZ_STYLES.map(s => ({ name: `Visualizer: ${s}`, run: () => setVizStyle(s) })),
-    { name: 'Visualizer: Fullscreen', hint: 'F', run: toggleVizFullscreen },
-    { name: 'Focus: Start 25 min', run: () => setMode('focus', true) },
-    { name: 'Focus: Short break', run: () => setMode('short', true) },
-    { name: 'Focus: Stop', run: stopTimer },
+    ...VIEWS.map((v, i) => ({ name: `Go to ${v[0].toUpperCase() + v.slice(1)}`, hint: String(i + 1), run: () => navigate(v) })),
+    ...SCENES.map(s => ({ name: `Scene: ${s.name}`, hint: s.desc, run: () => setScene(s.id) })),
+    { name: 'Focus: Start / pause', hint: 'Space', run: toggleTimer },
+    { name: 'Focus: Short break', run: () => { setMode('short', true); navigate('focus'); } },
     ...AMBIENT.map(a => ({ name: `Sound: ${a.name.replace(/^\S+\s/, '')}`, hint: 'toggle', run: () => toggleAmbient(a.id) })),
     { name: 'Sound: Stop all', run: () => AMBIENT.forEach(a => toggleAmbient(a.id, false)) },
-    ...['spotify', 'apple', 'youtube', 'local'].map(s => ({ name: `Music: ${{ spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music', local: 'Local files' }[s]}`, run: () => setMediaService(s) })),
-    ...TABS.map(id => ({ name: `Open: ${WIDGETS.find(w => w[0] === id)[1]}`, hint: String(TABS.indexOf(id) + 1), run: () => toggleTab(id, true) })),
-    ...WIDGETS.map(([id, n]) => ({ name: `Show/hide: ${n}`, run: () => { set('hidden', settings.hidden.includes(id) ? settings.hidden.filter(x => x !== id) : [...settings.hidden, id]); applyLayout(); } })),
+    { name: 'Music: Open player', run: () => sheet('player', true) },
+    ...['spotify', 'apple', 'youtube', 'local'].map(s => ({ name: `Music: ${{ spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music', local: 'Local files' }[s]}`, run: () => { setMediaService(s); sheet('player', true); } })),
+    ...VIZ_STYLES.map(s => ({ name: `Visualizer: ${s}`, run: () => { setVizStyle(s); navigate('visualizer'); } })),
+    { name: 'Assistant: Open chat', run: () => sheet('chat', true) },
     { name: 'Zen mode', hint: 'Z', run: () => document.body.classList.toggle('zen') },
     { name: 'Open settings', hint: ',', run: () => openDrawer(true) },
-    { name: 'Focus search bar', hint: '/', run: () => $('#search-input').focus() },
-    { name: 'Ask assistant…', hint: 'type after >', run: () => toggleTab('assistant', true) },
     { name: 'Export backup', run: () => $('#backup-export').click() },
   ];
 }
 let palIdx = 0, palItems = [];
 function openPalette(open = true) {
   $('#palette').classList.toggle('open', open); $('#palette').setAttribute('aria-hidden', !open);
-  if (open) { $('#palette-input').value = ''; renderPalette(); setTimeout(() => $('#palette-input').focus(), 30); }
+  if (open) { $('#palette-input').value = ''; palIdx = 0; renderPalette(); setTimeout(() => $('#palette-input').focus(), 30); }
 }
-function fuzzy(q, s) { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }
+const fuzzy = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; };
 function renderPalette() {
   const q = $('#palette-input').value.trim();
-  if (q.startsWith('>')) palItems = [{ name: `Ask: ${q.slice(1).trim() || '…'}`, hint: 'assistant', run: () => send(q.slice(1)) }];
-  else palItems = commands().filter(c => !q || fuzzy(q, c.name)).slice(0, 40);
+  palItems = q.startsWith('>') ? [{ name: `Ask: ${q.slice(1).trim() || '…'}`, hint: 'assistant', run: () => { sheet('chat', true); send(q.slice(1)); } }]
+    : commands().filter(c => !q || fuzzy(q, c.name)).slice(0, 40);
+  if (!palItems.length && q) palItems = [{ name: `Ask: ${q}`, hint: 'assistant', run: () => { sheet('chat', true); send(q); } }];
   palIdx = Math.min(palIdx, Math.max(0, palItems.length - 1));
-  $('#palette-list').innerHTML = palItems.map((c, i) => `<li class="${i === palIdx ? 'on' : ''}" data-i="${i}">${c.name}<small>${c.hint || ''}</small></li>`).join('') || '<li><small>No matches — start with &gt; to ask the assistant</small></li>';
+  $('#palette-list').innerHTML = palItems.map((c, i) => `<li class="${i === palIdx ? 'on' : ''}" data-i="${i}">${c.name}<small>${c.hint || ''}</small></li>`).join('');
 }
 function runPalette(i) { const c = palItems[i]; openPalette(false); c?.run(); }
 function initPalette() {
@@ -173,30 +178,35 @@ function initPalette() {
   });
 }
 
-/* ---------------- keyboard shortcuts ---------------- */
+/* ---------------- keyboard ---------------- */
 function initKeys() {
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(!$('#palette').classList.contains('open')); return; }
-    if (e.key === 'Escape') { openPalette(false); openDrawer(false); document.body.classList.remove('zen'); if (openTab) toggleTab(openTab, false); }
+    if (e.key === 'Escape') { openPalette(false); openDrawer(false); sheet(null, false); document.body.classList.remove('zen'); }
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === '/') { e.preventDefault(); $('#search-input').focus(); }
-    else if (e.key.toLowerCase() === 't') { const t = nextTheme(); toast(`🎨 ${t.name}`); }
+    if (/^[1-6]$/.test(e.key)) navigate(VIEWS[+e.key - 1]);
+    else if (e.key === '/') { e.preventDefault(); if (view !== 'home') navigate('home'); setTimeout(() => $('#ask-input').focus(), 60); }
+    else if (e.key === ' ' && view === 'focus') { e.preventDefault(); toggleTimer(); }
+    else if (e.key.toLowerCase() === 's') { const s = nextScene(); toast(`${s.name}: ${s.desc}`); }
     else if (e.key.toLowerCase() === 'z') document.body.classList.toggle('zen');
-    else if (e.key.toLowerCase() === 'f') toggleVizFullscreen();
+    else if (e.key.toLowerCase() === 'f' && view === 'visualizer') toggleVizFullscreen();
     else if (e.key === ',') openDrawer(true);
-    else if (/^[1-6]$/.test(e.key)) { const id = TABS[+e.key - 1]; if (!settings.hidden.includes(id)) toggleTab(id); }
   });
-  $('#btn-zen').addEventListener('click', () => document.body.classList.toggle('zen'));
-  $('#btn-theme').addEventListener('click', e => { const t = nextTheme({ x: e.clientX, y: e.clientY }); toast(`🎨 ${t.name}`); });
 }
 
 /* ---------------- boot ---------------- */
-function boot() {
-  const steps = [initTheme, initBackground, initLayout, initDock, initClock, initWeather, initTodo, initCalendar, initMedia, initVisualizer, initFocus, initNotes, initLinks, initAssistant, initSettings, initSearch, initPalette, initKeys];
-  for (const s of steps) { try { s(); } catch (e) { console.error(`[nimbus] ${s.name} failed`, e); } }
-  on('settings', ({ key }) => { if (key === 'name') renderClock(); });
-  // first-run welcome
-  if (!store.get('welcomed', false)) { store.set('welcomed', true); setTimeout(() => toast('Welcome to Nimbus ☁️  Press T to try a theme, Ctrl/⌘ K for commands'), 900); }
+function initNav() {
+  $('#nav').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) navigate(t.dataset.view); });
+  $('.brand').addEventListener('click', e => { e.preventDefault(); navigate('home'); });
+  on('navigate', navigate);
+  const h = location.hash.slice(1); if (VIEWS.includes(h)) navigate(h);
+}
+
+async function boot() {
+  const steps = [initScene, initClock, initWeather, initTodo, initCalendar, initMedia, initVisualizer, initFocus, initNotes, initLinks,
+    initAssistant, initHome, initPlayer, initAsk, initSettings, initPalette, initKeys, initNav, applyPrefs];
+  for (const s of steps) { try { await s(); } catch (err) { console.error(`[nimbus] ${s.name} failed`, err); } }
+  if (!store.get('welcomed2', false)) { store.set('welcomed2', true); setTimeout(() => toast('Welcome to Nimbus. Press S to change the scene, Ctrl/⌘ K for commands'), 1200); }
 }
 boot();

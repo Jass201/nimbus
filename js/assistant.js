@@ -3,8 +3,8 @@
 //  • Chrome on-device AI: uses the browser's built-in Gemini Nano (Prompt API) where available.
 //  • Local LLM: downloads a small open model once and runs it on your GPU with WebLLM (WebGPU). Private, free.
 // Commands are always handled by the built-in engine first, so actions work in every mode.
-import { $, store, esc, toast, ymd, parseYmd, prompt } from './core.js';
-import { settings, set, THEMES } from './settings.js';
+import { $, store, esc, toast, ymd, parseYmd, prompt, emit } from './core.js';
+import { settings, set } from './settings.js';
 import { parseWhen, calc, fmtNum, convert } from './nlp.js';
 import { addTodo, getTodos, clearDone, completeTodo } from './todo.js';
 import { addEvent, eventsOn, goToDate } from './calendar.js';
@@ -13,9 +13,8 @@ import { addWorldClock, findTimeZone, fmtTime } from './clock.js';
 import { start as startTimer, stop as stopTimer, setMode, toggleAmbient, AMBIENT } from './focus.js';
 import { play, playByName } from './media.js';
 import { setVizStyle, VIZ_STYLES } from './visualizer.js';
-import { setPresetByName, PRESETS } from './background.js';
+import { SCENES, setScene, findScene, nextScene } from './scene.js';
 import { appendNote } from './extras.js';
-import { applyTheme } from './theme.js';
 
 let history = store.get('chat', []);
 let engine = store.get('aiEngine', 'builtin');
@@ -132,7 +131,7 @@ const HELP = `Here's what I can do — just type naturally:
 - **Weather & time**: “weather”, “weather in Tokyo tomorrow”, “time in New York”, “add clock for Sydney”
 - **Focus**: “start focus”, “timer 10 minutes”, “stop timer”, “play rain”, “stop sounds”
 - **Music**: “play lofi”, or paste any Spotify / Apple Music / YouTube Music link
-- **Look & feel**: “neon theme”, “dark mode”, “background ocean”, “visualizer particles”, “zen mode”
+- **Look & feel**: “rainy café scene”, “next scene”, “visualizer particles”, “zen mode”, “go to calendar”
 - **Maths & units**: “15% of 240”, “sqrt(2)*10”, “5 miles to km”, “100 usd to eur”, “72f to c”
 - **Knowledge**: “who is Ada Lovelace?”, “what is a black hole”, “define serendipity”
 - **Notes & fun**: “note: call mum”, “flip a coin”, “roll a d20”, “tell me a joke”, “quote”
@@ -199,7 +198,7 @@ async function handle(raw) {
     const n = Math.round((parseYmd(d) - parseYmd(ymd(new Date()))) / 864e5);
     return n === 0 ? `That's today! 🎉` : `**${n}** day${n === 1 ? '' : 's'} until ${niceDate(d)}.`;
   }
-  if (/\b(agenda|schedule|calendar|events?|meetings?|plans?|busy|appointments?)\b/.test(q) || /what'?s (on|happening|up)/.test(q)) {
+  if ((/\b(agenda|schedule|calendar|events?|meetings?|plans?|busy|appointments?)\b/.test(q) || /what'?s (on|happening|up)/.test(q)) && !/^(go to|open)\b/.test(q)) {
     if (/week/.test(q)) { const a = agenda(7); return a.length ? `This week:\n${a.join('\n')}` : 'Nothing on the calendar for the next 7 days. 🌤️'; }
     const w = parseWhen(q); const d = w.date || ymd(new Date());
     const a = agenda(1, d); goToDate(d);
@@ -207,7 +206,7 @@ async function handle(raw) {
   }
 
   // ---- weather / time / date
-  if (/\b(weather|temperature|forecast|rain(ing)?|snow(ing)?|sunny|umbrella|how (hot|cold|warm))\b/.test(q) && !/^(play|start|turn on|stop|mute) /.test(q)) {
+  if (/\b(weather|temperature|forecast|rain(ing)?|snow(ing)?|sunny|umbrella|how (hot|cold|warm))\b/.test(q) && !/^(play|start|turn on|stop|mute) /.test(q) && !/\b(scene|theme|vibe|background|wallpaper)\b/.test(q)) {
     m = q.match(/\b(?:in|for|at)\s+([a-z][a-z .'-]+?)(?:\s+(?:today|tomorrow|now|right now|this week))?\??$/);
     const city = m && !/^(the )?(morning|evening|afternoon|week)$/.test(m[1]) ? m[1] : null;
     return weatherReply(city, /tomorrow/.test(q) ? 'tomorrow' : 'now');
@@ -251,20 +250,21 @@ async function handle(raw) {
   }
 
   // ---- look & feel
-  if (/\b(dark|light) (mode|theme)\b/.test(q) || /^(go )?(dark|light)$/.test(q)) { const mode = /dark/.test(q) ? 'dark' : 'light'; set('appearance', mode); applyTheme(); return `🌗 Switched to ${mode} appearance.`; }
-  if ((m = q.match(/\b(apple|sleek|glass|lo-?fi|cozy|neon|futuristic|cyber(?:punk)?|minimal|clean|sunset|terminal|hacker|retro|paper)\b/)) && /\b(theme|mode|style|look|switch|change|use|make it|go)\b/.test(q)) {
-    const id = THEME_ALIASES[m[1].replace('lo-fi', 'lofi')] || THEME_ALIASES[m[1]];
-    set('theme', id); applyTheme(true); return `🎨 Switched to the **${THEMES.find(t => t.id === id).name}** theme.`;
+  if (/\b(dark|light) (mode|theme)\b/.test(q)) return 'Nimbus is designed to glow in the dark 🕯️, but you can upload your own lighter photo under **Settings → Background**.';
+  if ((m = q.match(/^(?:go to|open|show(?: me)?)\s+(?:the\s+|my\s+)?(home|focus|tasks?|to-?dos?|calendar|agenda|notes|visuali[sz]er)\b/))) {
+    const v = { task: 'tasks', tasks: 'tasks', todo: 'tasks', todos: 'tasks', 'to-do': 'tasks', 'to-dos': 'tasks', agenda: 'calendar', visualiser: 'visualizer' }[m[1]] || m[1];
+    emit('navigate', v); return `Opened **${v[0].toUpperCase() + v.slice(1)}**.`;
   }
-  if (/\b(next|random|another|different) theme\b/.test(q)) {
-    const others = THEMES.filter(t => t.id !== settings.theme); const t = pick(others);
-    set('theme', t.id); applyTheme(true); return `🎨 How about **${t.name}**?`;
+  if (/\b(scenes?|themes?|backgrounds?|wallpapers?|vibe|mood)\b/.test(q)) {
+    if (/\b(next|random|another|different|change|switch)\b/.test(q) && !SCENES.some(s => q.includes(s.id) || q.includes(s.name.toLowerCase()))) { const s = nextScene(); return `🎨 Switched to **${s.name}**: ${s.desc.toLowerCase()}.`; }
+    const word = q.replace(/\b(set|switch|change|use|the|to|a|scene|theme|background|wallpaper|vibe|mood|please|make it)\b/g, ' ').trim();
+    const s = word && findScene(word);
+    if (s) { setScene(s.id); return `🎨 Switched to **${s.name}**: ${s.desc.toLowerCase()}.`; }
+    return `Scenes: ${SCENES.map(s => `**${s.name}**`).join(', ')}. Say “fireside scene” or upload your own photo in Settings.`;
   }
-  if ((m = q.match(/\b(?:background|wallpaper)\b(?:\s+(?:to|=))?\s*([a-z]+)?/))) {
-    const name = m[1];
-    if (name === 'random' || !name) { const p = pick(PRESETS); setPresetByName(p.id); return `🖼️ Background set to **${p.id}**.`; }
-    if (setPresetByName(name)) return `🖼️ Background set to **${name}**.`;
-    return `Available backgrounds: ${PRESETS.map(p => p.id).join(', ')} — or upload your own in Settings.`;
+  if ((m = q.match(/^(fireside|fire|library|midnight|rain(?:y)?|cafe|café|forest|sakura|cherry|snow(?:y)?|cabin)(?: scene| mode| vibe)?$/))) {
+    const s = findScene({ fire: 'fireside', midnight: 'library', rainy: 'rain', cafe: 'rain', café: 'rain', cherry: 'sakura', snow: 'cabin', snowy: 'cabin' }[m[1]] || m[1]);
+    if (s) { setScene(s.id); return `🎨 Switched to **${s.name}**.`; }
   }
   if ((m = q.match(/\b(?:visuali[sz]er|viz)\b.*?\b(bars|mirror|wave|radial|particles|orb|rings|terrain|random)\b/)) || (m = q.match(/^(bars|mirror|radial|particles|orb|rings|terrain) (?:visuali[sz]er|viz)/))) {
     const s = m[1] === 'random' ? pick(VIZ_STYLES) : m[1] === 'wave' ? 'mirror' : m[1];

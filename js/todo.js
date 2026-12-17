@@ -1,8 +1,8 @@
 import { $, store, esc, uid, ymd, parseYmd, emit } from './core.js';
 
 let todos = store.get('todos', [
-  { id: uid(), text: 'Welcome to Nimbus ✨ — click the circle to complete me', done: false },
-  { id: uid(), text: 'Try the theme button in the top-right', done: false, prio: true },
+  { id: uid(), text: 'Welcome to Nimbus. Tick the circle to complete me', done: false },
+  { id: uid(), text: 'Press S to try a different scene', done: false, prio: true },
   { id: uid(), text: 'Ask the assistant: “what can you do?”', done: false },
 ]);
 let filter = 'all';
@@ -30,9 +30,9 @@ function render() {
       <span class="t" title="Double-click to edit">${t.prio ? '<span class="prio">! </span>' : ''}${esc(t.text)}</span>
       ${due ? `<span class="due ${due[1] && !t.done ? 'late' : ''}">${due[0]}</span>` : ''}
       <button class="del" aria-label="Delete">✕</button></li>`;
-  }).join('') : `<li class="empty-state">${filter === 'done' ? 'Nothing done yet.' : 'All clear. Enjoy the calm ☁️'}</li>`;
+  }).join('') : `<li class="empty-state">${filter === 'done' ? 'Nothing done yet.' : 'All clear. Enjoy the quiet.'}</li>`;
   const left = todos.filter(t => !t.done).length;
-  $('#todo-count').textContent = `${left} task${left === 1 ? '' : 's'} left`;
+  $('#todo-count').textContent = left ? `${left} left` : 'all done';
 }
 
 export function addTodo(text, due = null) {
@@ -81,9 +81,9 @@ export function initTodo() {
     span.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); span.blur(); } if (k.key === 'Escape') { span.textContent = t.text; span.blur(); } });
   });
   $('#todo-filter').addEventListener('click', e => {
-    const b = e.target.closest('.tab'); if (!b) return;
+    const b = e.target.closest('button'); if (!b) return;
     filter = b.dataset.f;
-    document.querySelectorAll('#todo-filter .tab').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('#todo-filter button').forEach(x => x.classList.toggle('on', x === b));
     render();
   });
   $('#todo-clear').addEventListener('click', clearDone);
