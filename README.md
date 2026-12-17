@@ -56,7 +56,7 @@ Dashboard commands always go to the built-in engine first, so they work in every
    git remote add origin https://github.com/Jass201/nimbus.git
    git push -u origin main
    ```
-3. In the repo go to **Settings → Pages**, set **Source: Deploy from a branch**, pick `main` and `/ (root)`, then click Save.
+3. In the repo go to **Settings → Pages** and set **Source: GitHub Actions** (one time only). The included workflow (`.github/workflows/pages.yml`) then deploys automatically on every push to `main`.
 4. After a minute your dashboard is live at `https://<you>.github.io/nimbus/`. You can set it as your browser's home page or new tab page.
 
 **Run it locally:** ES modules need a web server, so opening the file directly won't work. Run `python3 -m http.server` in this folder and open http://localhost:8000.
