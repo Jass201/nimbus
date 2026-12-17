@@ -17,21 +17,10 @@
   <div id="bg" aria-hidden="true"></div>
   <div id="bg-fx" aria-hidden="true"></div>
 
-  <header class="topbar">
+    <header class="topbar">
     <div class="brand" title="Nimbus">
       <span class="brand-mark"></span><span class="brand-name">Nimbus</span>
     </div>
-    <form class="search" id="search-form" role="search">
-      <select id="search-engine" aria-label="Search engine">
-        <option value="ddg">DuckDuckGo</option>
-        <option value="google">Google</option>
-        <option value="bing">Bing</option>
-        <option value="brave">Brave</option>
-        <option value="wiki">Wikipedia</option>
-        <option value="yt">YouTube</option>
-      </select>
-      <input id="search-input" type="search" placeholder="Search the web…  ( / )" autocomplete="off" />
-    </form>
     <div class="top-actions">
       <button class="icon-btn" id="btn-zen" title="Zen mode (Z)" aria-label="Zen mode">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9"/></svg>
@@ -48,200 +37,226 @@
     </div>
   </header>
 
-  <main class="grid" id="grid">
+  <div class="layout" id="layout">
+    <!-- LEFT SIDEBAR: tasks + agenda -->
+    <aside class="sidebar" id="sidebar">
 
-    <!-- CLOCK -->
-    <section class="card w-clock" data-widget="clock">
-      <div class="card-head"><span class="drag" title="Drag to reorder">⋮⋮</span><h2>Today</h2>
-        <button class="mini-btn" id="wc-add" title="Add world clock">+ Clock</button></div>
-      <div class="clock-main">
-        <div class="greeting" id="greeting">Hello</div>
-        <div class="time" id="time">--:--</div>
-        <div class="date" id="date"></div>
+      <!-- TODO -->
+      <section class="card w-todo" data-widget="todo">
+        <div class="card-head"><h2>To-do</h2>
+          <div class="tabs small" id="todo-filter">
+            <button class="tab active" data-f="all">All</button>
+            <button class="tab" data-f="active">Active</button>
+            <button class="tab" data-f="done">Done</button>
+          </div>
+        </div>
+        <form id="todo-form" class="row">
+          <input id="todo-input" placeholder="Add a task…" title="Tip: start with ! for priority" autocomplete="off" />
+          <input id="todo-due" type="date" title="Due date (optional)" />
+        </form>
+        <ul class="todo-list" id="todo-list"></ul>
+        <div class="card-foot"><span id="todo-count" class="muted"></span>
+          <button class="link-btn" id="todo-clear">Clear done</button></div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="card w-cal" data-widget="calendar">
+        <div class="card-head"><h2 id="cal-title">Calendar</h2>
+          <div class="row gap-s">
+            <button class="mini-btn" id="cal-prev" aria-label="Previous month">‹</button>
+            <button class="mini-btn" id="cal-today">Today</button>
+            <button class="mini-btn" id="cal-next" aria-label="Next month">›</button>
+            <label class="mini-btn" title="Import .ics">⤓ Import<input type="file" id="cal-import" accept=".ics,text/calendar" hidden /></label>
+            <button class="mini-btn" id="cal-export" title="Export .ics">⤒ Export</button>
+          </div>
+        </div>
+        <div class="cal-body">
+          <div class="cal-grid" id="cal-grid"></div>
+          <div class="cal-side">
+            <div class="cal-day-title" id="cal-day-title"></div>
+            <ul class="event-list" id="event-list"></ul>
+            <form id="event-form" class="event-form">
+              <input id="ev-title" placeholder="New event…" required autocomplete="off" />
+              <div class="row gap-s">
+                <input id="ev-start" type="time" title="Start" />
+                <input id="ev-end" type="time" title="End" />
+                <select id="ev-repeat" title="Repeat">
+                  <option value="">Once</option><option value="DAILY">Daily</option>
+                  <option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+                <input id="ev-color" type="color" value="#7c9cff" title="Color" />
+                <button class="btn" type="submit">Add</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- HERO: time, date, weather -->
+    <main class="hero" id="hero">
+      <div class="greeting" id="greeting">Hello</div>
+      <div class="time" id="time">--:--</div>
+      <div class="date" id="date"></div>
+
+      <div class="hero-weather" data-widget="weather">
+        <div class="wx-now" id="wx-now"><div class="muted">Allow location or search a city.</div></div>
+        <button class="mini-btn wx-loc" id="wx-loc" title="Change location">📍 <span id="wx-place">Set location</span></button>
+        <div class="wx-days" id="wx-days"></div>
+        <form class="wx-search hidden" id="wx-search">
+          <input id="wx-q" placeholder="Search a city…" autocomplete="off" />
+          <button type="button" class="mini-btn" id="wx-geo" title="Use my location">◎</button>
+          <ul class="suggest" id="wx-suggest"></ul>
+        </form>
       </div>
-      <div class="world-clocks" id="world-clocks"></div>
-    </section>
 
-    <!-- WEATHER -->
-    <section class="card w-weather" data-widget="weather">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Weather</h2>
-        <button class="mini-btn" id="wx-loc" title="Change location">📍 <span id="wx-place">Set location</span></button></div>
-      <div class="wx-now" id="wx-now"><div class="muted">Allow location or search a city.</div></div>
-      <div class="wx-days" id="wx-days"></div>
-      <form class="wx-search hidden" id="wx-search">
-        <input id="wx-q" placeholder="Search a city…" autocomplete="off" />
-        <button type="button" class="mini-btn" id="wx-geo" title="Use my location">◎</button>
-        <ul class="suggest" id="wx-suggest"></ul>
+      <div class="world-row"><div class="world-clocks" id="world-clocks"></div>
+        <button class="mini-btn ghosty" id="wc-add" title="Add world clock">+ clock</button></div>
+
+      <form class="search" id="search-form" role="search">
+        <select id="search-engine" aria-label="Search engine">
+          <option value="ddg">DuckDuckGo</option>
+          <option value="google">Google</option>
+          <option value="bing">Bing</option>
+          <option value="brave">Brave</option>
+          <option value="wiki">Wikipedia</option>
+          <option value="yt">YouTube</option>
+        </select>
+        <input id="search-input" type="search" placeholder="Search the web…  ( / )" autocomplete="off" />
       </form>
-    </section>
+    </main>
+    <div class="spacer"></div>
+  </div>
 
-    <!-- MEDIA -->
-    <section class="card w-media" data-widget="media">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Music</h2>
-        <div class="tabs" id="media-tabs" role="tablist">
-          <button data-svc="spotify" class="tab">Spotify</button>
-          <button data-svc="apple" class="tab">Apple Music</button>
-          <button data-svc="youtube" class="tab">YT Music</button>
-          <button data-svc="local" class="tab">Local</button>
-        </div>
-      </div>
-      <form class="media-form" id="media-form">
-        <input id="media-url" placeholder="Paste a Spotify / Apple Music / YouTube Music link…" autocomplete="off" />
-        <button class="btn" type="submit">Play</button>
-        <button class="btn ghost" type="button" id="media-save" title="Save to library">★</button>
-      </form>
-      <div class="media-frame" id="media-frame"></div>
-      <div class="media-local hidden" id="media-local">
-        <label class="drop" id="local-drop">
-          <input type="file" id="local-files" accept="audio/*" multiple hidden />
-          <span>Drop audio files here or <u>browse</u> — they play locally &amp; drive the visualizer.</span>
-        </label>
-        <audio id="local-audio" controls></audio>
-        <ol class="playlist" id="local-list"></ol>
-      </div>
-      <div class="library" id="media-library"></div>
-    </section>
+  <!-- DOCK PANELS (one open at a time) -->
+  <div class="dock-panel" id="dock-panel">
 
-    <!-- VISUALIZER -->
-    <section class="card w-viz" data-widget="visualizer">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Visualizer</h2>
-        <div class="row gap-s">
-          <select id="viz-style" aria-label="Visualizer style">
-            <option value="bars">Bars</option>
-            <option value="mirror">Mirror wave</option>
-            <option value="radial">Radial</option>
-            <option value="particles">Particles</option>
-            <option value="orb">Liquid orb</option>
-            <option value="rings">Rings</option>
-            <option value="terrain">Terrain</option>
-          </select>
-          <select id="viz-source" aria-label="Audio source">
-            <option value="auto">Source: auto</option>
-            <option value="idle">Ambient (no audio)</option>
-            <option value="mic">Microphone</option>
-            <option value="tab">Capture tab audio</option>
-          </select>
-          <button class="mini-btn" id="viz-full" title="Fullscreen (F)">⛶</button>
+      <!-- MEDIA -->
+      <section class="card w-media" data-widget="media">
+        <div class="card-head"><h2>Music</h2>
+          <div class="tabs" id="media-tabs" role="tablist">
+            <button data-svc="spotify" class="tab">Spotify</button>
+            <button data-svc="apple" class="tab">Apple Music</button>
+            <button data-svc="youtube" class="tab">YT Music</button>
+            <button data-svc="local" class="tab">Local</button>
+          </div>
         </div>
-      </div>
-      <div class="viz-wrap" id="viz-wrap"><canvas id="viz"></canvas>
-        <div class="viz-hint" id="viz-hint">Reacts to local music, ambient sounds, mic, or captured tab audio.</div></div>
-    </section>
+        <form class="media-form" id="media-form">
+          <input id="media-url" placeholder="Paste a Spotify / Apple Music / YouTube Music link…" autocomplete="off" />
+          <button class="btn" type="submit">Play</button>
+          <button class="btn ghost" type="button" id="media-save" title="Save to library">★</button>
+        </form>
+        <div class="media-frame" id="media-frame"></div>
+        <div class="media-local hidden" id="media-local">
+          <label class="drop" id="local-drop">
+            <input type="file" id="local-files" accept="audio/*" multiple hidden />
+            <span>Drop audio files here or <u>browse</u> — they play locally &amp; drive the visualizer.</span>
+          </label>
+          <audio id="local-audio" controls></audio>
+          <ol class="playlist" id="local-list"></ol>
+        </div>
+        <div class="library" id="media-library"></div>
+      </section>
 
-    <!-- TODO -->
-    <section class="card w-todo" data-widget="todo">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>To-do</h2>
-        <div class="tabs small" id="todo-filter">
-          <button class="tab active" data-f="all">All</button>
-          <button class="tab" data-f="active">Active</button>
-          <button class="tab" data-f="done">Done</button>
+      <!-- VISUALIZER -->
+      <section class="card w-viz" data-widget="visualizer">
+        <div class="card-head"><h2>Visualizer</h2>
+          <div class="row gap-s">
+            <select id="viz-style" aria-label="Visualizer style">
+              <option value="bars">Bars</option>
+              <option value="mirror">Mirror wave</option>
+              <option value="radial">Radial</option>
+              <option value="particles">Particles</option>
+              <option value="orb">Liquid orb</option>
+              <option value="rings">Rings</option>
+              <option value="terrain">Terrain</option>
+            </select>
+            <select id="viz-source" aria-label="Audio source">
+              <option value="auto">Source: auto</option>
+              <option value="idle">Ambient (no audio)</option>
+              <option value="mic">Microphone</option>
+              <option value="tab">Capture tab audio</option>
+            </select>
+            <button class="mini-btn" id="viz-full" title="Fullscreen (F)">⛶</button>
+          </div>
         </div>
-      </div>
-      <form id="todo-form" class="row">
-        <input id="todo-input" placeholder="Add a task… (start with ! for priority)" autocomplete="off" />
-        <input id="todo-due" type="date" title="Due date (optional)" />
-      </form>
-      <ul class="todo-list" id="todo-list"></ul>
-      <div class="card-foot"><span id="todo-count" class="muted"></span>
-        <button class="link-btn" id="todo-clear">Clear done</button></div>
-    </section>
+        <div class="viz-wrap" id="viz-wrap"><canvas id="viz"></canvas>
+          <div class="viz-hint" id="viz-hint">Reacts to local music, ambient sounds, mic, or captured tab audio.</div></div>
+      </section>
 
-    <!-- CALENDAR -->
-    <section class="card w-cal" data-widget="calendar">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2 id="cal-title">Calendar</h2>
-        <div class="row gap-s">
-          <button class="mini-btn" id="cal-prev" aria-label="Previous month">‹</button>
-          <button class="mini-btn" id="cal-today">Today</button>
-          <button class="mini-btn" id="cal-next" aria-label="Next month">›</button>
-          <label class="mini-btn" title="Import .ics">⤓ Import<input type="file" id="cal-import" accept=".ics,text/calendar" hidden /></label>
-          <button class="mini-btn" id="cal-export" title="Export .ics">⤒ Export</button>
+      <!-- ASSISTANT -->
+      <section class="card w-ai" data-widget="assistant">
+        <div class="card-head"><h2>Assistant</h2>
+          <div class="row gap-s">
+            <select id="ai-engine" aria-label="Assistant brain">
+              <option value="builtin">Built-in (instant)</option>
+              <option value="chrome">Chrome on-device AI</option>
+              <option value="webllm">Local LLM (WebGPU)</option>
+            </select>
+            <button class="mini-btn" id="ai-clear" title="Clear chat">⌫</button>
+          </div>
         </div>
-      </div>
-      <div class="cal-body">
-        <div class="cal-grid" id="cal-grid"></div>
-        <div class="cal-side">
-          <div class="cal-day-title" id="cal-day-title"></div>
-          <ul class="event-list" id="event-list"></ul>
-          <form id="event-form" class="event-form">
-            <input id="ev-title" placeholder="New event…" required autocomplete="off" />
-            <div class="row gap-s">
-              <input id="ev-start" type="time" title="Start" />
-              <input id="ev-end" type="time" title="End" />
-              <select id="ev-repeat" title="Repeat">
-                <option value="">Once</option><option value="DAILY">Daily</option>
-                <option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option>
-                <option value="YEARLY">Yearly</option>
-              </select>
-              <input id="ev-color" type="color" value="#7c9cff" title="Color" />
-              <button class="btn" type="submit">Add</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </section>
+        <div class="ai-status hidden" id="ai-status"><div class="bar"><i id="ai-progress"></i></div><span id="ai-status-text"></span></div>
+        <div class="chat" id="chat"></div>
+        <div class="chips" id="ai-chips"></div>
+        <form id="ai-form" class="row">
+          <input id="ai-input" placeholder="Ask or command: “add milk to my list”, “weather in Tokyo”…" autocomplete="off" />
+          <button class="btn" type="submit">Send</button>
+        </form>
+      </section>
 
-    <!-- ASSISTANT -->
-    <section class="card w-ai" data-widget="assistant">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Assistant</h2>
-        <div class="row gap-s">
-          <select id="ai-engine" aria-label="Assistant brain">
-            <option value="builtin">Built-in (instant)</option>
-            <option value="chrome">Chrome on-device AI</option>
-            <option value="webllm">Local LLM (WebGPU)</option>
-          </select>
-          <button class="mini-btn" id="ai-clear" title="Clear chat">⌫</button>
+      <!-- FOCUS -->
+      <section class="card w-focus" data-widget="focus">
+        <div class="card-head"><h2>Focus</h2>
+          <div class="tabs small" id="focus-mode">
+            <button class="tab active" data-m="focus">Focus</button>
+            <button class="tab" data-m="short">Break</button>
+            <button class="tab" data-m="long">Long</button>
+          </div>
         </div>
-      </div>
-      <div class="ai-status hidden" id="ai-status"><div class="bar"><i id="ai-progress"></i></div><span id="ai-status-text"></span></div>
-      <div class="chat" id="chat"></div>
-      <div class="chips" id="ai-chips"></div>
-      <form id="ai-form" class="row">
-        <input id="ai-input" placeholder="Ask or command: “add milk to my list”, “weather in Tokyo”…" autocomplete="off" />
-        <button class="btn" type="submit">Send</button>
-      </form>
-    </section>
+        <div class="focus-body">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="focus-ring" cx="60" cy="60" r="52"/></svg>
+            <div class="ring-label"><div id="focus-time">25:00</div><div class="muted small" id="focus-count">0 sessions</div></div>
+          </div>
+          <div class="focus-ctrl">
+            <button class="btn" id="focus-start">Start</button>
+            <button class="btn ghost" id="focus-reset">Reset</button>
+          </div>
+        </div>
+        <div class="ambient">
+          <div class="muted small">Ambient sound</div>
+          <div class="amb-grid" id="amb-grid"></div>
+        </div>
+      </section>
 
-    <!-- FOCUS -->
-    <section class="card w-focus" data-widget="focus">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Focus</h2>
-        <div class="tabs small" id="focus-mode">
-          <button class="tab active" data-m="focus">Focus</button>
-          <button class="tab" data-m="short">Break</button>
-          <button class="tab" data-m="long">Long</button>
+      <!-- NOTES -->
+      <section class="card w-notes" data-widget="notes">
+        <div class="card-head"><h2>Notes</h2>
+          <div class="row gap-s"><span class="muted small" id="notes-meta"></span>
+            <button class="mini-btn" id="notes-dl" title="Download as .txt">⤒</button></div>
         </div>
-      </div>
-      <div class="focus-body">
-        <div class="ring">
-          <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="focus-ring" cx="60" cy="60" r="52"/></svg>
-          <div class="ring-label"><div id="focus-time">25:00</div><div class="muted small" id="focus-count">0 sessions</div></div>
-        </div>
-        <div class="focus-ctrl">
-          <button class="btn" id="focus-start">Start</button>
-          <button class="btn ghost" id="focus-reset">Reset</button>
-        </div>
-      </div>
-      <div class="ambient">
-        <div class="muted small">Ambient sound</div>
-        <div class="amb-grid" id="amb-grid"></div>
-      </div>
-    </section>
+        <textarea id="notes" placeholder="Scratchpad — saved automatically on this device." spellcheck="true"></textarea>
+      </section>
 
-    <!-- NOTES -->
-    <section class="card w-notes" data-widget="notes">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Notes</h2>
-        <div class="row gap-s"><span class="muted small" id="notes-meta"></span>
-          <button class="mini-btn" id="notes-dl" title="Download as .txt">⤒</button></div>
-      </div>
-      <textarea id="notes" placeholder="Scratchpad — saved automatically on this device." spellcheck="true"></textarea>
-    </section>
+      <!-- LINKS -->
+      <section class="card w-links" data-widget="links">
+        <div class="card-head"><h2>Quick links</h2>
+          <button class="mini-btn" id="links-add">+ Add</button></div>
+        <div class="links" id="links"></div>
+      </section>
+  </div>
 
-    <!-- LINKS -->
-    <section class="card w-links" data-widget="links">
-      <div class="card-head"><span class="drag">⋮⋮</span><h2>Quick links</h2>
-        <button class="mini-btn" id="links-add">+ Add</button></div>
-      <div class="links" id="links"></div>
-    </section>
-  </main>
+  <!-- DOCK TABS -->
+  <nav class="dock" id="dock" aria-label="Apps">
+    <button class="dock-tab" data-tab="media" title="Music (1)"><span class="ic">🎵</span><span class="lbl">Music</span></button>
+    <button class="dock-tab" data-tab="visualizer" title="Visualizer (2)"><span class="ic">🌈</span><span class="lbl">Visualizer</span></button>
+    <button class="dock-tab" data-tab="assistant" title="Assistant (3)"><span class="ic">✨</span><span class="lbl">Assistant</span></button>
+    <button class="dock-tab" data-tab="focus" title="Focus (4)"><span class="ic">🎯</span><span class="lbl">Focus</span></button>
+    <button class="dock-tab" data-tab="notes" title="Notes (5)"><span class="ic">📝</span><span class="lbl">Notes</span></button>
+    <button class="dock-tab" data-tab="links" title="Links (6)"><span class="ic">🔗</span><span class="lbl">Links</span></button>
+  </nav>
 
   <!-- SETTINGS DRAWER -->
   <aside class="drawer" id="settings" aria-hidden="true">
@@ -275,8 +290,7 @@
 
       <h3>Widgets</h3>
       <div class="widget-toggles" id="widget-toggles"></div>
-      <button class="link-btn" id="layout-reset">Reset layout order</button>
-
+      
       <h3>Data</h3>
       <p class="muted small">Everything is stored in your browser only. Nothing is sent to a server.</p>
       <div class="row gap-s wrap">
@@ -286,7 +300,7 @@
       </div>
 
       <h3>About</h3>
-      <p class="muted small">Nimbus is free &amp; open source (MIT). Weather by Open-Meteo. Knowledge answers from Wikipedia. Shortcuts: <kbd>/</kbd> search, <kbd>Ctrl/⌘ K</kbd> commands, <kbd>T</kbd> theme, <kbd>Z</kbd> zen, <kbd>F</kbd> visualizer fullscreen, <kbd>,</kbd> settings.</p>
+      <p class="muted small">Nimbus is free &amp; open source (MIT). Weather by Open-Meteo. Knowledge answers from Wikipedia. Shortcuts: <kbd>1</kbd>–<kbd>6</kbd> open apps, <kbd>/</kbd> search, <kbd>Ctrl/⌘ K</kbd> commands, <kbd>T</kbd> theme, <kbd>Z</kbd> zen, <kbd>F</kbd> visualizer fullscreen, <kbd>,</kbd> settings.</p>
     </div>
   </aside>
   <div class="scrim" id="scrim"></div>

@@ -6,6 +6,10 @@ Nimbus is a free, themeable personal dashboard that runs entirely in the browser
 No accounts, no backend, no API keys. Your data stays on your device (localStorage + IndexedDB).
 It's plain HTML/CSS/JavaScript modules with **no build step**, so it deploys straight to GitHub Pages.
 
+## Layout
+
+Nimbus is built to stay calm. The **time, date and weather** sit in the middle of the screen. Your **to-do list and agenda** are in a sidebar on the left. Everything else lives behind small tabs in a **dock at the bottom centre**: Music, Visualizer, Assistant, Focus, Notes and Links. Open one at a time with a click or the keys `1`–`6`.
+
 ## Features
 
 | Widget | What it does |
@@ -26,11 +30,11 @@ You also get:
 - **7 themes**: Glass (sleek, Apple-inspired), Lo-Fi, Neon (futuristic), Minimal, Sunset, Terminal and Paper. Each one supports light/dark where it makes sense, and you can pick a custom accent colour.
 - **Backgrounds**: gradient presets, your own uploaded image, or an image URL, with dim, blur and slow drift animation.
 - A **command palette** (`Ctrl/⌘ K`), a web search bar with your choice of engine, and **Zen mode**.
-- Show/hide any widget, and **drag cards to rearrange them**.
+- Show or hide any widget or dock tab in Settings.
 - Backup export/import as JSON.
 
 ### Keyboard shortcuts
-`/` search · `Ctrl/⌘ K` commands · `T` next theme · `Z` zen mode · `F` visualizer fullscreen · `,` settings · `Esc` close
+`1`–`6` open dock apps · `/` search · `Ctrl/⌘ K` commands · `T` next theme · `Z` zen mode · `F` visualizer fullscreen · `,` settings · `Esc` close
 
 ## The assistant (no API needed)
 

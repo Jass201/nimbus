@@ -8,23 +8,28 @@ import { initTodo } from './todo.js';
 import { initCalendar, renderCalendar } from './calendar.js';
 import { initMedia, setMediaService } from './media.js';
 import { initVisualizer, setVizStyle, VIZ_STYLES, toggleVizFullscreen } from './visualizer.js';
-import { initFocus, setMode, toggleAmbient, AMBIENT, stop as stopTimer } from './focus.js';
+import { initFocus, setMode, toggleAmbient, AMBIENT, stop as stopTimer, timerState } from './focus.js';
 import { initNotes, initLinks } from './extras.js';
 import { initBackground, PRESETS, setBackground } from './background.js';
 import { initAssistant, send } from './assistant.js';
 
-// Default order = default layout (see grid spans in styles.css)
 const WIDGETS = [
-  ['clock', 'Clock'], ['weather', 'Weather'], ['focus', 'Focus'], ['media', 'Music'], ['visualizer', 'Visualizer'],
-  ['todo', 'To-do'], ['links', 'Quick links'], ['notes', 'Notes'], ['calendar', 'Calendar'], ['assistant', 'Assistant'],
+  ['weather', 'Weather'], ['todo', 'To-do'], ['calendar', 'Calendar'], ['media', 'Music'], ['visualizer', 'Visualizer'],
+  ['assistant', 'Assistant'], ['focus', 'Focus'], ['notes', 'Notes'], ['links', 'Quick links'],
 ];
+const TABS = ['media', 'visualizer', 'assistant', 'focus', 'notes', 'links'];
 
-/* ---------------- layout: show/hide + drag to reorder ---------------- */
+/* ---------------- layout: show/hide widgets ---------------- */
 function applyLayout() {
-  const grid = $('#grid');
-  const order = settings.order || WIDGETS.map(w => w[0]);
-  order.forEach(id => { const c = $(`.card[data-widget="${id}"]`); if (c) grid.append(c); });
-  $$('.card', grid).forEach((c, i) => { c.style.setProperty('--i', i); c.classList.toggle('hidden', settings.hidden.includes(c.dataset.widget)); });
+  WIDGETS.forEach(([id]) => {
+    const hidden = settings.hidden.includes(id);
+    $$(`[data-widget="${id}"]`).forEach(el => el.classList.toggle('hidden', hidden && !TABS.includes(id)));
+    $(`.dock-tab[data-tab="${id}"]`)?.classList.toggle('hidden', hidden);
+    if (hidden && openTab === id) toggleTab(id, false);
+  });
+  const sideEmpty = ['todo', 'calendar'].every(id => settings.hidden.includes(id));
+  $('#sidebar').classList.toggle('hidden', sideEmpty);
+  $('#dock').classList.toggle('hidden', TABS.every(id => settings.hidden.includes(id)));
 }
 function initLayout() {
   applyLayout();
@@ -34,26 +39,35 @@ function initLayout() {
     set('hidden', e.target.checked ? settings.hidden.filter(x => x !== id) : [...settings.hidden, id]);
     applyLayout();
   });
-  $('#layout-reset').addEventListener('click', () => { set('order', null); applyLayout(); toast('Layout reset'); });
+}
 
-  let dragged = null;
-  $$('.card').forEach(card => {
-    const handle = $('.drag', card);
-    handle.addEventListener('pointerdown', () => card.draggable = true);
-    card.addEventListener('dragstart', e => { dragged = card; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
-    card.addEventListener('dragend', () => {
-      card.draggable = false; card.classList.remove('dragging'); $$('.drop-target').forEach(x => x.classList.remove('drop-target'));
-      set('order', $$('#grid .card').map(c => c.dataset.widget)); dragged = null;
-    });
-    card.addEventListener('dragover', e => { if (!dragged || dragged === card) return; e.preventDefault(); card.classList.add('drop-target'); });
-    card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
-    card.addEventListener('drop', e => {
-      e.preventDefault(); card.classList.remove('drop-target'); if (!dragged || dragged === card) return;
-      const cards = $$('#grid .card');
-      const swap = () => cards.indexOf(dragged) < cards.indexOf(card) ? card.after(dragged) : card.before(dragged);
-      document.startViewTransition && !settings.reduceMotion ? document.startViewTransition(swap) : swap();
-    });
+/* ---------------- dock: small tabs that open one panel at a time ---------------- */
+let openTab = null;
+export function toggleTab(id, force) {
+  const show = force ?? openTab !== id;
+  $$('.dock-panel > .card').forEach(c => c.classList.toggle('open', show && c.dataset.widget === id));
+  $$('.dock-tab').forEach(t => t.classList.toggle('active', show && t.dataset.tab === id));
+  openTab = show ? id : null;
+  if (show) {
+    window.dispatchEvent(new Event('resize'));
+    const focusEl = { assistant: '#ai-input', notes: '#notes', media: '#media-url' }[id];
+    if (focusEl && matchMedia('(pointer: fine)').matches) setTimeout(() => $(focusEl)?.focus({ preventScroll: true }), 120);
+  }
+}
+function initDock() {
+  $('#dock').addEventListener('click', e => { const t = e.target.closest('.dock-tab'); if (t) toggleTab(t.dataset.tab); });
+  document.addEventListener('pointerdown', e => {
+    if (!openTab) return;
+    if (e.target.closest('.dock, .dock-panel > .card.open, dialog, .palette, .drawer, .toasts')) return;
+    toggleTab(openTab, false);
   });
+  // live indicators: timer countdown on the Focus tab, dot when sound is playing
+  setInterval(() => {
+    const ts = timerState(), f = $('.dock-tab[data-tab="focus"]');
+    $('.lbl', f).textContent = ts.running ? `${String(Math.floor(ts.left / 60)).padStart(2, '0')}:${String(ts.left % 60).padStart(2, '0')}` : 'Focus';
+    f.classList.toggle('live', ts.running || !!$('.amb.on'));
+    $('.dock-tab[data-tab="media"]').classList.toggle('live', !$('#local-audio').paused);
+  }, 500);
 }
 
 /* ---------------- settings drawer ---------------- */
@@ -100,7 +114,7 @@ function initSearch() {
   $('#search-form').addEventListener('submit', e => {
     e.preventDefault(); const q = $('#search-input').value.trim(); if (!q) return;
     if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q) && !q.includes(' ')) window.open('https://' + q, '_blank', 'noopener');
-    else if (q.startsWith('>')) { send(q.slice(1)); $('#search-input').value = ''; $('.w-ai').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    else if (q.startsWith('>')) { send(q.slice(1)); $('#search-input').value = ''; toggleTab('assistant', true); return; }
     else window.open(ENGINES[sel.value] + encodeURIComponent(q), '_blank', 'noopener');
     $('#search-input').value = '';
   });
@@ -123,11 +137,12 @@ function commands() {
     ...AMBIENT.map(a => ({ name: `Sound: ${a.name.replace(/^\S+\s/, '')}`, hint: 'toggle', run: () => toggleAmbient(a.id) })),
     { name: 'Sound: Stop all', run: () => AMBIENT.forEach(a => toggleAmbient(a.id, false)) },
     ...['spotify', 'apple', 'youtube', 'local'].map(s => ({ name: `Music: ${{ spotify: 'Spotify', apple: 'Apple Music', youtube: 'YouTube Music', local: 'Local files' }[s]}`, run: () => setMediaService(s) })),
-    ...WIDGETS.map(([id, n]) => ({ name: `Toggle widget: ${n}`, run: () => { set('hidden', settings.hidden.includes(id) ? settings.hidden.filter(x => x !== id) : [...settings.hidden, id]); applyLayout(); } })),
+    ...TABS.map(id => ({ name: `Open: ${WIDGETS.find(w => w[0] === id)[1]}`, hint: String(TABS.indexOf(id) + 1), run: () => toggleTab(id, true) })),
+    ...WIDGETS.map(([id, n]) => ({ name: `Show/hide: ${n}`, run: () => { set('hidden', settings.hidden.includes(id) ? settings.hidden.filter(x => x !== id) : [...settings.hidden, id]); applyLayout(); } })),
     { name: 'Zen mode', hint: 'Z', run: () => document.body.classList.toggle('zen') },
     { name: 'Open settings', hint: ',', run: () => openDrawer(true) },
     { name: 'Focus search bar', hint: '/', run: () => $('#search-input').focus() },
-    { name: 'Ask assistant…', hint: 'type after >', run: () => $('#ai-input').focus() },
+    { name: 'Ask assistant…', hint: 'type after >', run: () => toggleTab('assistant', true) },
     { name: 'Export backup', run: () => $('#backup-export').click() },
   ];
 }
@@ -162,7 +177,7 @@ function initPalette() {
 function initKeys() {
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(!$('#palette').classList.contains('open')); return; }
-    if (e.key === 'Escape') { openPalette(false); openDrawer(false); document.body.classList.remove('zen'); }
+    if (e.key === 'Escape') { openPalette(false); openDrawer(false); document.body.classList.remove('zen'); if (openTab) toggleTab(openTab, false); }
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); $('#search-input').focus(); }
@@ -170,6 +185,7 @@ function initKeys() {
     else if (e.key.toLowerCase() === 'z') document.body.classList.toggle('zen');
     else if (e.key.toLowerCase() === 'f') toggleVizFullscreen();
     else if (e.key === ',') openDrawer(true);
+    else if (/^[1-6]$/.test(e.key)) { const id = TABS[+e.key - 1]; if (!settings.hidden.includes(id)) toggleTab(id); }
   });
   $('#btn-zen').addEventListener('click', () => document.body.classList.toggle('zen'));
   $('#btn-theme').addEventListener('click', e => { const t = nextTheme({ x: e.clientX, y: e.clientY }); toast(`🎨 ${t.name}`); });
@@ -177,7 +193,7 @@ function initKeys() {
 
 /* ---------------- boot ---------------- */
 function boot() {
-  const steps = [initTheme, initBackground, initLayout, initClock, initWeather, initTodo, initCalendar, initMedia, initVisualizer, initFocus, initNotes, initLinks, initAssistant, initSettings, initSearch, initPalette, initKeys];
+  const steps = [initTheme, initBackground, initLayout, initDock, initClock, initWeather, initTodo, initCalendar, initMedia, initVisualizer, initFocus, initNotes, initLinks, initAssistant, initSettings, initSearch, initPalette, initKeys];
   for (const s of steps) { try { s(); } catch (e) { console.error(`[nimbus] ${s.name} failed`, e); } }
   on('settings', ({ key }) => { if (key === 'name') renderClock(); });
   // first-run welcome

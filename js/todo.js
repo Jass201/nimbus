@@ -57,6 +57,8 @@ export function initTodo() {
     e.preventDefault();
     if (addTodo($('#todo-input').value, $('#todo-due').value)) { $('#todo-input').value = ''; $('#todo-due').value = ''; }
   });
+  const due = $('#todo-due'); const mark = () => due.classList.toggle('has-value', !!due.value);
+  due.addEventListener('input', mark); $('#todo-form').addEventListener('submit', () => setTimeout(mark));
   $('#todo-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#todo-form').requestSubmit(); } });
   $('#todo-list').addEventListener('change', e => {
     if (!e.target.matches('.check')) return;
