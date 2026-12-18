@@ -133,3 +133,49 @@ body.bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-m
 .ds-editor ul[data-type="taskList"] li > label input { accent-color: var(--primary); width: 15px; height: 15px; }
 .ds-editor ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 .ds-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------
+   Motion. Short, eased, and fully disabled by .reduce-motion.
+---------------------------------------------------------------- */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1); }
+
+@keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ds-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ds-dialog-in { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ds-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97) translateY(4px); } }
+@keyframes ds-pop-in { from { opacity: 0; transform: scale(0.96) translateY(var(--ds-pop-y, -4px)); } to { opacity: 1; transform: none; } }
+@keyframes ds-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+@keyframes ds-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ds-check { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+
+/* overlays */
+.ds-overlay[data-state='open'] { animation: ds-fade-in 0.2s var(--ease-out); }
+.ds-overlay[data-state='closed'] { animation: ds-fade-out 0.15s var(--ease-in); }
+.ds-dialog[data-state='open'] { animation: ds-dialog-in 0.28s var(--ease-out); }
+.ds-dialog[data-state='closed'] { animation: ds-dialog-out 0.15s var(--ease-in); }
+
+/* menus, popovers, selects, tooltips: grow from the trigger side */
+.ds-pop { transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-tooltip-content-transform-origin, var(--radix-context-menu-content-transform-origin, center))))); }
+.ds-pop[data-side='top'] { --ds-pop-y: 4px; }
+.ds-pop[data-state='open'], .ds-pop[data-state='delayed-open'], .ds-pop[data-state='instant-open'] { animation: ds-pop-in 0.18s var(--ease-out); }
+.ds-pop[data-state='closed'] { animation: ds-pop-out 0.12s var(--ease-in); }
+.ds-pop:not([data-state]) { animation: ds-pop-in 0.18s var(--ease-out); } /* select content has no data-state */
+
+/* entrance helpers */
+.ds-rise { animation: ds-rise 0.45s var(--ease-out) backwards; } /* backwards: no transform left behind (drag & drop sets its own) */
+.ds-stagger > * { animation: ds-rise 0.4s var(--ease-out) backwards; }
+.ds-stagger > *:nth-child(2) { animation-delay: 30ms; } .ds-stagger > *:nth-child(3) { animation-delay: 60ms; }
+.ds-stagger > *:nth-child(4) { animation-delay: 90ms; } .ds-stagger > *:nth-child(5) { animation-delay: 120ms; }
+.ds-stagger > *:nth-child(6) { animation-delay: 150ms; } .ds-stagger > *:nth-child(7) { animation-delay: 180ms; }
+.ds-stagger > *:nth-child(8) { animation-delay: 210ms; } .ds-stagger > *:nth-child(9) { animation-delay: 240ms; }
+.ds-stagger > *:nth-child(n+10) { animation-delay: 270ms; }
+.ds-img { animation: ds-fade-in 0.4s ease-out; }
+.ds-check-pop { animation: ds-check 0.28s var(--ease-out); }
+
+/* calendar: soften view changes and event appearance */
+.fc .fc-view-harness-active > .fc-view { animation: ds-fade-in 0.22s ease-out; }
+.fc .fc-event { transition: filter 0.15s, box-shadow 0.15s; }
+.fc .fc-event:hover { filter: brightness(1.12); }
+
+/* editor: highlight current line etc. */
+.ds-editor > * { transition: color 0.2s; }

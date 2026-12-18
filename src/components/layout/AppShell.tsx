@@ -65,7 +65,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenu={() => setDrawer(true)} mobile={mobile} />
           <main id="main" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-32 pt-2 md:px-7" tabIndex={-1}>
-            <motion.div key={location.pathname.split('/')[1]} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mx-auto h-full max-w-[1600px]">
+            <motion.div key={location.pathname.split('/')[1]} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="mx-auto h-full max-w-[1600px]">
               <Outlet />
             </motion.div>
           </main>

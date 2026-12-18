@@ -57,8 +57,8 @@ export function CommandPalette() {
   return (
     <D.Root open={open} onOpenChange={setOpen}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-[60] bg-black/50" />
-        <D.Content className="fixed left-1/2 top-[12vh] z-[61] w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-black/50" aria-describedby={undefined}>
+        <D.Overlay className="ds-overlay fixed inset-0 z-[60] bg-black/50" />
+        <D.Content className="ds-dialog fixed left-1/2 top-[12vh] z-[61] w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-black/50" aria-describedby={undefined}>
           <D.Title className="sr-only">Command palette</D.Title>
           <Command label="Command palette" loop>
             <div className="flex items-center gap-2 border-b border-border px-4">

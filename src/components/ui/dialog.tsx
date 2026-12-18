@@ -10,9 +10,9 @@ export const DialogClose = D.Close;
 export function DialogContent({ className, children, title, description, hideClose, ...props }: D.DialogContentProps & { title: string; description?: string; hideClose?: boolean }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in" />
+      <D.Overlay className="ds-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
       <D.Content
-        className={cn('fixed left-1/2 top-1/2 z-50 w-[calc(100vw-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-5 shadow-2xl shadow-black/40 max-h-[90vh] overflow-y-auto focus:outline-none', className)}
+        className={cn('ds-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100vw-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-5 shadow-2xl shadow-black/40 max-h-[90vh] overflow-y-auto focus:outline-none', className)}
         {...props}
       >
         <div className="mb-4 pr-8">

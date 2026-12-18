@@ -2,11 +2,12 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import { MotionConfig } from 'framer-motion';
 import { TooltipProvider } from '@/components/ui/misc';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { PageLoader } from '@/components/layout/Page';
-import { useThemeEffect } from './useTheme';
+import { useThemeEffect, usePrefersReducedMotion } from './useTheme';
 
 const Overview = lazy(() => import('@/features/dashboard/OverviewPage'));
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'));
@@ -22,7 +23,9 @@ const queryClient = new QueryClient({
 
 export function App() {
   useThemeEffect();
+  const reduced = usePrefersReducedMotion();
   return (
+    <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={{ type: 'spring', stiffness: 520, damping: 42 }}>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
         <HashRouter>
@@ -42,6 +45,7 @@ export function App() {
         <Toaster theme="dark" position="bottom-right" offset={96} toastOptions={{ style: { background: 'var(--elevated)', border: '1px solid var(--border)', color: 'var(--text)' } }} />
       </TooltipProvider>
     </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

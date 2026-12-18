@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 export function Artwork({ images, size = 48, className, alt = '', rounded = 'rounded-md' }: { images?: SpImage[] | null; size?: number; className?: string; alt?: string; rounded?: string }) {
   const src = bestImage(images, size * 2);
   return src
-    ? <img src={src} alt={alt} loading="lazy" width={size} height={size} className={cn('shrink-0 object-cover bg-elevated', rounded, className)} style={{ width: size, height: size }} />
+    ? <img key={src} src={src} alt={alt} loading="lazy" width={size} height={size} className={cn('ds-img shrink-0 object-cover bg-elevated', rounded, className)} style={{ width: size, height: size }} />
     : <div className={cn('grid shrink-0 place-items-center bg-elevated text-muted', rounded, className)} style={{ width: size, height: size }}><Music2 className="size-1/3" /></div>;
 }
 
@@ -40,7 +40,7 @@ export function TransportControls({ size = 'md', className }: { size?: 'sm' | 'm
     <div className={cn('flex items-center gap-1.5', size === 'lg' && 'gap-4', className)}>
       {size !== 'sm' && <Tooltip content="Shuffle"><Button variant="subtle" size="icon-sm" aria-pressed={s?.shuffle} aria-label="Shuffle" onClick={() => p.setShuffle(!s?.shuffle)} className={cn(s?.shuffle && 'text-primary')}><Shuffle /></Button></Tooltip>}
       <Tooltip content="Previous"><Button variant="subtle" size="icon-sm" aria-label="Previous" onClick={p.previous}><SkipBack className="fill-current" /></Button></Tooltip>
-      <Button aria-label={s?.isPlaying ? 'Pause' : 'Play'} onClick={p.togglePlay} className={cn('rounded-full p-0 bg-text text-bg hover:scale-105 hover:brightness-100 transition-transform', big)}>
+      <Button aria-label={s?.isPlaying ? 'Pause' : 'Play'} onClick={p.togglePlay} className={cn('rounded-full p-0 bg-text text-bg hover:scale-105 hover:brightness-100 active:scale-95 transition-transform duration-200', big)}>
         {s?.isPlaying ? <Pause className={cn('fill-current', size === 'lg' && '!size-6')} /> : <Play className={cn('fill-current translate-x-px', size === 'lg' && '!size-6')} />}
       </Button>
       <Tooltip content="Next"><Button variant="subtle" size="icon-sm" aria-label="Next" onClick={p.next}><SkipForward className="fill-current" /></Button></Tooltip>
@@ -158,10 +158,10 @@ export function TrackRow({ track, index, onPlay, active, addedAt }: { track: SpT
 
 export function MediaCard({ to, images, title, subtitle, onPlay, round }: { to: string; images?: SpImage[] | null; title: string; subtitle?: string; onPlay?: () => void; round?: boolean }) {
   return (
-    <div className="group relative w-full min-w-0 rounded-xl p-2 transition-colors hover:bg-hover">
+    <div className="group relative w-full min-w-0 rounded-xl p-2 transition-colors duration-200 hover:bg-hover">
       <Link to={to} className="block">
         <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-elevated">
-          {bestImage(images, 300) ? <img src={bestImage(images, 300)} alt="" loading="lazy" className={cn('size-full object-cover', round && 'rounded-full')} /> : <div className="grid size-full place-items-center text-muted"><Music2 className="size-8" /></div>}
+          {bestImage(images, 300) ? <img src={bestImage(images, 300)} alt="" loading="lazy" className={cn('ds-img size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]', round && 'rounded-full')} /> : <div className="grid size-full place-items-center text-muted"><Music2 className="size-8" /></div>}
         </div>
         <p className="mt-2 truncate text-[13px] font-medium">{title}</p>
         {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}

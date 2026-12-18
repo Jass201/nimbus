@@ -49,9 +49,13 @@ export function Sidebar({ collapsed, onNavigate, mobile }: { collapsed: boolean;
         {NAV.filter(n => n.to !== '/settings').map(item => (
           <Tooltip key={item.to} content={item.label} side="right" disabled={!collapsed}>
             <NavLink to={item.to} end={item.to === '/'} data-nav onClick={onNavigate}
-              className={({ isActive }) => cn('group flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium text-muted transition-colors hover:bg-hover hover:text-text',
-                isActive && 'bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-text', collapsed && 'justify-center px-0')}>
-              {({ isActive }) => (<><item.icon className={cn('size-[18px] shrink-0', isActive && 'text-primary')} />{!collapsed && <span className="truncate">{item.label}</span>}</>)}
+              className={({ isActive }) => cn('group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium text-muted transition-colors duration-200 hover:bg-hover hover:text-text',
+                isActive && 'text-text', collapsed && 'justify-center px-0')}>
+              {({ isActive }) => (<>
+                {isActive && <motion.span layoutId={mobile ? 'nav-pill-m' : 'nav-pill'} className="absolute inset-0 rounded-lg bg-[color-mix(in_srgb,var(--primary)_16%,transparent)]" aria-hidden />}
+                <item.icon className={cn('relative size-[18px] shrink-0 transition-[color,transform] duration-200 group-hover:scale-105', isActive && 'text-primary')} />
+                {!collapsed && <span className="relative truncate">{item.label}</span>}
+              </>)}
             </NavLink>
           </Tooltip>
         ))}

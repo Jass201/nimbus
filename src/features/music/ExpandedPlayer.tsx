@@ -71,16 +71,19 @@ export function ExpandedPlayer() {
                 <div className="flex min-h-[420px] flex-col overflow-hidden rounded-2xl bg-black/25 backdrop-blur-md">
                   <div className="flex gap-1 p-2">
                     {([['queue', 'Queue', ListMusic], ['lyrics', 'Lyrics', Mic2], ['details', 'Details', Info]] as const).map(([k, label, Icon]) => (
-                      <button key={k} onClick={() => set({ tab: k })} className={cn('flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors', tab === k ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white')}>
-                        <Icon className="size-4" />{label}
+                      <button key={k} onClick={() => set({ tab: k })} className={cn('relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors duration-200', tab === k ? 'text-white' : 'text-white/60 hover:text-white')}>
+                        {tab === k && <motion.span layoutId="xp-tab" className="absolute inset-0 rounded-lg bg-white/15" aria-hidden />}
+                        <Icon className="relative size-4" /><span className="relative">{label}</span>
                       </button>
                     ))}
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-                    {tab === 'queue' && <QueuePanel />}
-                    {tab === 'lyrics' && <LyricsPanel />}
-                    {tab === 'details' && <DetailsPanel />}
-                  </div>
+                  <AnimatePresence mode="wait">
+                    <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }} className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                      {tab === 'queue' && <QueuePanel />}
+                      {tab === 'lyrics' && <LyricsPanel />}
+                      {tab === 'details' && <DetailsPanel />}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             )}

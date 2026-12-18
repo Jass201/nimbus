@@ -7,6 +7,7 @@ import * as Cb from '@radix-ui/react-checkbox';
 import * as Sl from '@radix-ui/react-slider';
 import * as S from '@radix-ui/react-select';
 import { Check, ChevronDown } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 /* Tooltip */
@@ -16,7 +17,7 @@ export function Tooltip({ content, children, side = 'top', disabled }: { content
   return (
     <T.Root>
       <T.Trigger asChild>{children}</T.Trigger>
-      <T.Portal><T.Content side={side} sideOffset={6} className="z-[60] rounded-md border border-border bg-elevated px-2 py-1 text-xs text-text shadow-lg">{content}</T.Content></T.Portal>
+      <T.Portal><T.Content side={side} sideOffset={6} className="ds-pop z-[60] rounded-md border border-border bg-elevated px-2 py-1 text-xs text-text shadow-lg">{content}</T.Content></T.Portal>
     </T.Root>
   );
 }
@@ -26,7 +27,7 @@ export const Popover = P.Root;
 export const PopoverTrigger = P.Trigger;
 export const PopoverClose = P.Close;
 export function PopoverContent({ className, align = 'end', ...p }: P.PopoverContentProps) {
-  return <P.Portal><P.Content align={align} sideOffset={8} className={cn('z-50 rounded-xl border border-border bg-elevated p-3 shadow-xl shadow-black/30 focus:outline-none', className)} {...p} /></P.Portal>;
+  return <P.Portal><P.Content align={align} sideOffset={8} className={cn('ds-pop z-50 rounded-xl border border-border bg-elevated p-3 shadow-xl shadow-black/30 focus:outline-none', className)} {...p} /></P.Portal>;
 }
 
 /* Tabs */
@@ -41,12 +42,16 @@ export function TabsTrigger({ className, ...p }: Tabs.TabsTriggerProps) {
 
 /* Segmented control (simple buttons) */
 export function Segmented<T extends string>({ value, onChange, options, className, size = 'sm' }: { value: T; onChange: (v: T) => void; options: { value: T; label: React.ReactNode }[]; className?: string; size?: 'xs' | 'sm' }) {
+  const id = React.useId();
   return (
     <div role="radiogroup" className={cn('inline-flex items-center gap-0.5 rounded-lg bg-elevated p-0.5 border border-border', className)}>
       {options.map(o => (
         <button type="button" key={o.value} role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={cn('rounded-md font-medium transition-colors cursor-pointer', size === 'xs' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-[13px]',
-            value === o.value ? 'bg-primary text-primary-fg' : 'text-muted hover:text-text')}>{o.label}</button>
+          className={cn('relative rounded-md font-medium transition-colors duration-200 cursor-pointer', size === 'xs' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-[13px]',
+            value === o.value ? 'text-primary-fg' : 'text-muted hover:text-text')}>
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-md bg-primary" aria-hidden />}
+          <span className="relative">{o.label}</span>
+        </button>
       ))}
     </div>
   );
@@ -65,7 +70,7 @@ export function Switch({ className, ...p }: Sw.SwitchProps) {
 export function Checkbox({ className, ...p }: Cb.CheckboxProps) {
   return (
     <Cb.Root className={cn('peer grid size-[18px] shrink-0 cursor-pointer place-items-center rounded-[5px] border border-[color-mix(in_srgb,var(--muted)_60%,transparent)] transition-colors hover:border-primary data-[state=checked]:border-primary data-[state=checked]:bg-primary', className)} {...p}>
-      <Cb.Indicator><Check className="size-3 text-primary-fg" strokeWidth={3} /></Cb.Indicator>
+      <Cb.Indicator className="ds-check-pop"><Check className="size-3 text-primary-fg" strokeWidth={3} /></Cb.Indicator>
     </Cb.Root>
   );
 }
@@ -89,7 +94,7 @@ export function Select({ value, onValueChange, options, placeholder, className, 
         <S.Icon><ChevronDown className="size-4 text-muted" /></S.Icon>
       </S.Trigger>
       <S.Portal>
-        <S.Content position="popper" sideOffset={4} className="z-[70] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-elevated shadow-xl">
+        <S.Content position="popper" sideOffset={4} className="ds-pop z-[70] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-elevated shadow-xl">
           <S.Viewport className="p-1">
             {options.map(o => (
               <S.Item key={o.value} value={o.value} className="relative flex cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover">

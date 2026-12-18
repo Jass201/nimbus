@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellOff, Check, X, CalendarDays, CheckSquare, AlertCircle, Flame, Timer, AlarmClock, Info } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger, Tooltip, EmptyState } from '@/components/ui/misc';
 import { useNotifications } from '@/stores/notifications';
@@ -18,7 +19,7 @@ export function NotificationCenter() {
       <Tooltip content="Notifications">
         <PopoverTrigger asChild>
           <Button variant="subtle" size="icon-sm" className="relative" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
-            <Bell />{unread > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-fg">{unread}</span>}
+            <Bell />{unread > 0 && <span key={unread} className="ds-check-pop absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-fg">{unread}</span>}
           </Button>
         </PopoverTrigger>
       </Tooltip>
@@ -32,10 +33,10 @@ export function NotificationCenter() {
         </div>
         <div className="max-h-[60vh] overflow-y-auto">
           {items.length === 0 ? <EmptyState icon={BellOff} title="You're all caught up" description="Reminders for events, tasks, habits and timers will appear here." /> :
-            items.map(n => {
+            <AnimatePresence initial={false}>{items.map(n => {
               const Icon = ICON[n.kind];
               return (
-                <div key={n.id} className={cn('group flex gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-hover', !n.read && 'bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]')}>
+                <motion.div key={n.id} layout="position" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0, transition: { duration: 0.16 } }} className={cn('group flex gap-3 overflow-hidden border-b border-border px-4 py-3 last:border-0 hover:bg-hover', !n.read && 'bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]')}>
                   <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-elevated"><Icon className="size-3.5 text-primary" /></div>
                   <button className="min-w-0 flex-1 text-left" onClick={() => { markRead(n.id); if (n.link) navigate(n.link); }}>
                     <p className="text-[13px] font-medium">{n.title}</p>
@@ -46,9 +47,9 @@ export function NotificationCenter() {
                     {!n.read && <button onClick={() => markRead(n.id)} className="rounded p-1 text-muted hover:text-text" aria-label="Mark as read"><Check className="size-3.5" /></button>}
                     <button onClick={() => dismiss(n.id)} className="rounded p-1 text-muted hover:text-text" aria-label="Dismiss"><X className="size-3.5" /></button>
                   </div>
-                </div>
+                </motion.div>
               );
-            })}
+            })}</AnimatePresence>}
         </div>
         <div className="border-t border-border px-4 py-2"><Button variant="link" size="xs" onClick={() => navigate('/settings/notifications')}>Notification preferences</Button></div>
       </PopoverContent>

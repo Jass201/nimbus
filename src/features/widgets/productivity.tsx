@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns';
 import { ChevronLeft, ChevronRight, Plus, CalendarX2, CheckCircle2, ExternalLink, FilePlus2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Checkbox, EmptyState, Progress } from '@/components/ui/misc';
 import { useCalendar, eventColor } from '@/stores/calendar';
@@ -57,7 +58,7 @@ export function UpcomingWidget({ settings }: WidgetProps<{ days?: string }>) {
   }, [events, n]);
   if (!list.length) return <EmptyState icon={CalendarX2} title={n === 1 ? 'Nothing else today' : 'Nothing coming up'} action={<Button size="xs" variant="secondary" asChild><Link to="/calendar?new=1"><Plus /> Add event</Link></Button>} className="h-full py-2" />;
   return (
-    <ul className="flex h-full flex-col overflow-y-auto">
+    <ul className="ds-stagger flex h-full flex-col overflow-y-auto">
       {list.map(o => (
         <li key={o.event.id + o.start.toISOString()}>
           <Link to={`/calendar?event=${o.event.id}`} className="flex items-center gap-3 border-b border-border py-2 text-[13px] last:border-0 hover:bg-hover">
@@ -86,13 +87,15 @@ export function TasksWidget({ settings }: WidgetProps<{ scope?: string; hideDone
       <div><p className="text-xs text-muted">{done} of {shown.length} completed</p><Progress value={shown.length ? (done / shown.length) * 100 : 0} className="mt-1.5" /></div>
       <ul className="-mx-1 flex-1 overflow-y-auto">
         {shown.length === 0 && <li className="flex flex-col items-center gap-1 py-4 text-center text-xs text-muted"><CheckCircle2 className="size-5" />{scope === 'today' ? 'Nothing due today' : 'No tasks'}</li>}
-        {shown.map(t => (
-          <li key={t.id} className="flex items-center gap-2.5 rounded-md px-1 py-1.5 hover:bg-hover">
-            <Checkbox checked={t.status === 'done'} onCheckedChange={() => toggleTask(t.id)} aria-label={`Complete ${t.title}`} />
-            <Link to={`/tasks/all?task=${t.id}`} className={cn('min-w-0 flex-1 truncate text-[13px]', t.status === 'done' && 'text-muted line-through')}>{t.title}</Link>
-            {t.priority === 'high' && <span className="size-1.5 rounded-full bg-danger" />}
-          </li>
-        ))}
+        <AnimatePresence initial={false}>
+          {shown.map(t => (
+            <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="flex items-center gap-2.5 rounded-md px-1 py-1.5 transition-colors hover:bg-hover">
+              <Checkbox checked={t.status === 'done'} onCheckedChange={() => toggleTask(t.id)} aria-label={`Complete ${t.title}`} />
+              <Link to={`/tasks/all?task=${t.id}`} className={cn('min-w-0 flex-1 truncate text-[13px] transition-colors duration-300', t.status === 'done' && 'text-muted line-through')}>{t.title}</Link>
+              {t.priority === 'high' && <span className="size-1.5 rounded-full bg-danger" />}
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
       <form onSubmit={e => { e.preventDefault(); if (title.trim()) { addTask({ title: title.trim(), dueDate: scope === 'today' ? today : null }); setTitle(''); } }} className="flex items-center gap-2 border-t border-border pt-2">
         <Plus className="size-4 text-muted" /><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Add a task" className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted" aria-label="New task" />

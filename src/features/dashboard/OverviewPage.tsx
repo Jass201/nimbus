@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, DragOverlay, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { motion, AnimatePresence } from 'framer-motion';
 import { GripVertical, MoreHorizontal, Plus, Settings2, Minus, Maximize2, Trash2, LayoutGrid, Pencil, Copy, RotateCcw, Check, ArrowUpRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
@@ -57,7 +58,10 @@ export default function OverviewPage() {
         <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto sm:flex-1 sm:basis-auto" role="tablist" aria-label="Dashboards">
           {dashboards.map(d => (
             <button key={d.id} role="tab" aria-selected={d.id === activeId} onClick={() => setActive(d.id)}
-              className={cn('shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors', d.id === activeId ? 'bg-card text-text border border-border' : 'text-muted hover:text-text')}>{d.name}</button>
+              className={cn('relative shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-200', d.id === activeId ? 'text-text' : 'text-muted hover:text-text')}>
+              {d.id === activeId && <motion.span layoutId="dash-tab" className="absolute inset-0 rounded-lg border border-border bg-card" aria-hidden />}
+              <span className="relative">{d.name}</span>
+            </button>
           ))}
           <Tooltip content="New dashboard"><Button variant="subtle" size="icon-xs" onClick={() => setNewOpen(true)} aria-label="New dashboard"><Plus /></Button></Tooltip>
         </div>
@@ -76,11 +80,11 @@ export default function OverviewPage() {
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={dash.widgets.map(w => w.id)} strategy={rectSortingStrategy}>
-            <div className="grid grid-flow-row-dense" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `${ROW}px`, gap: GAP }}>
-              {dash.widgets.map(w => <SortableWidget key={w.id} widget={w} cols={cols} editing={editing} />)}
+            <div key={dash.id} className="grid grid-flow-row-dense" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `${ROW}px`, gap: GAP }}>
+              {dash.widgets.map((w, i) => <SortableWidget key={w.id} widget={w} cols={cols} editing={editing} index={i} />)}
             </div>
           </SortableContext>
-          <DragOverlay dropAnimation={{ duration: 180 }}>{dragged ? <div className="h-full rounded-xl border border-primary/60 bg-card/90 shadow-2xl" style={{ height: (dragged.minimized ? 1 : dragged.h) * ROW + ((dragged.minimized ? 1 : dragged.h) - 1) * GAP }}><div className="flex items-center gap-2 p-4 text-sm font-medium">{(() => { const I = WIDGETS[dragged.type].icon; return <I className="size-4 text-primary" />; })()}{WIDGETS[dragged.type].title}</div></div> : null}</DragOverlay>
+          <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>{dragged ? <div className="h-full rounded-xl border border-primary/60 bg-card/95 shadow-2xl shadow-black/40 ring-4 ring-primary/10" style={{ height: (dragged.minimized ? 1 : dragged.h) * ROW + ((dragged.minimized ? 1 : dragged.h) - 1) * GAP }}><div className="flex items-center gap-2 p-4 text-sm font-medium">{(() => { const I = WIDGETS[dragged.type].icon; return <I className="size-4 text-primary" />; })()}{WIDGETS[dragged.type].title}</div></div> : null}</DragOverlay>
         </DndContext>
       )}
 
@@ -90,12 +94,12 @@ export default function OverviewPage() {
   );
 }
 
-function SortableWidget({ widget, cols, editing }: { widget: WidgetInstance; cols: number; editing: boolean }) {
+function SortableWidget({ widget, cols, editing, index }: { widget: WidgetInstance; cols: number; editing: boolean; index: number }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id });
   const def = WIDGETS[widget.type];
   const rows = widget.minimized ? 1 : cols === 1 ? Math.max(def.min.h, Math.min(widget.h, 5)) : widget.h;
   return (
-    <div ref={setNodeRef} style={{ gridColumn: `span ${span(widget.w, cols)}`, gridRow: `span ${rows}`, transform: CSS.Translate.toString(transform), transition }} className={cn('min-w-0', isDragging && 'opacity-30')}>
+    <div ref={setNodeRef} style={{ gridColumn: `span ${span(widget.w, cols)}`, gridRow: `span ${rows}`, transform: CSS.Translate.toString(transform), transition, animationDelay: `${Math.min(index, 12) * 35}ms` }} className={cn('ds-rise min-w-0 transition-opacity duration-200', isDragging && 'opacity-30')}>
       <WidgetFrame widget={widget} def={def} cols={cols} editing={editing} handle={<button ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Move ${def.title}`} className="cursor-grab touch-none rounded p-0.5 text-muted hover:bg-hover hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>} />
     </div>
   );
@@ -130,7 +134,7 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
   const nudge = (dw: number, dh: number) => updateWidget(widget.id, { w: clamp(widget.w + dw, def.min.w, def.max.w), h: clamp(widget.h + dh, def.min.h, def.max.h) });
 
   return (
-    <section ref={frameRef} aria-label={def.title} className={cn('group relative flex h-full flex-col rounded-xl border bg-card transition-[border-color,box-shadow]', chromeless ? 'border-transparent bg-transparent' : 'border-border', editing && 'border-dashed border-primary/40 ring-1 ring-primary/10')}>
+    <section ref={frameRef} aria-label={def.title} className={cn('group relative flex h-full flex-col rounded-xl border bg-card transition-[border-color,box-shadow] duration-300 hover:shadow-lg hover:shadow-black/10', chromeless ? 'border-transparent bg-transparent' : 'border-border', editing && 'border-dashed border-primary/40 ring-1 ring-primary/10')}>
       {!chromeless ? (
         <header className="flex h-12 shrink-0 items-center gap-1.5 px-4">
           <span className={cn('absolute left-1 top-3.5 transition-opacity', editing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100')}>{handle}</span>
@@ -157,11 +161,13 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
           {def.settings && <Button variant="subtle" size="icon-xs" onClick={() => setConfigOpen(true)} aria-label={`Configure ${def.title}`}><Settings2 /></Button>}
         </div>
       )}
-      {!widget.minimized && (
-        <div className={cn('min-h-0 flex-1 overflow-hidden', chromeless ? 'px-1' : 'px-4 pb-4')}>
-          <ErrorBoundary compact><Comp widget={widget} settings={widget.settings} setSettings={setSettings} /></ErrorBoundary>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {!widget.minimized && (
+          <motion.div key="body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={cn('min-h-0 flex-1 overflow-hidden', chromeless ? 'px-1' : 'px-4 pb-4')}>
+            <ErrorBoundary compact><Comp widget={widget} settings={widget.settings} setSettings={setSettings} /></ErrorBoundary>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {editing && cols > 1 && (
         <>
           <button onClick={() => removeWidget(widget.id)} className="absolute -right-2 -top-2 z-10 grid size-6 place-items-center rounded-full border border-border bg-elevated text-muted hover:text-danger" aria-label={`Remove ${def.title}`}><Trash2 className="size-3" /></button>
@@ -204,12 +210,12 @@ function WidgetLibrary({ open, onOpenChange }: { open: boolean; onOpenChange: (v
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title="Widget library" description="Every widget works on its own and can be added more than once." className="max-w-2xl">
         <div className="relative mb-3"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search widgets" className="pl-9" aria-label="Search widgets" /></div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="ds-stagger grid gap-2 sm:grid-cols-2">
           {list.map(w => {
             const count = dash.widgets.filter(x => x.type === w.type).length;
             return (
               <button key={w.type} onClick={() => { addWidget(w.type as WidgetType, w.size); toast.success(`${w.title} added`); onOpenChange(false); }}
-                className="flex items-start gap-3 rounded-xl border border-border bg-elevated p-3 text-left transition-colors hover:border-primary/50">
+                className="flex items-start gap-3 rounded-xl border border-border bg-elevated p-3 text-left transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/50">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] text-primary"><w.icon className="size-4" /></span>
                 <span className="min-w-0"><span className="flex items-center gap-2 text-sm font-medium">{w.title}{count > 0 && <span className="rounded bg-card px-1.5 text-[10px] text-muted">on dashboard</span>}</span><span className="block text-xs text-muted">{w.description}</span></span>
               </button>

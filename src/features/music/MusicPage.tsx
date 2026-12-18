@@ -24,7 +24,7 @@ export default function MusicPage() {
         <nav className="flex gap-1 rounded-lg bg-elevated p-1" aria-label="Music sections">
           {[['/music', 'Home', House], ['/music/search', 'Search', Search], ['/music/library', 'Your Library', Library]].map(([to, label, Icon]) => {
             const I = Icon as typeof House;
-            return <NavLink key={to as string} to={to as string} end className={({ isActive }) => cn('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-muted hover:text-text', isActive && 'bg-card text-text shadow-sm')}><I className="size-3.5" />{label as string}</NavLink>;
+            return <NavLink key={to as string} to={to as string} end className={({ isActive }) => cn('relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-text', isActive && 'text-text')}>{({ isActive }) => <>{isActive && <motion.span layoutId="music-tab" className="absolute inset-0 rounded-md bg-card shadow-sm" aria-hidden />}<I className="relative size-3.5" /><span className="relative">{label as string}</span></>}</NavLink>;
           })}
         </nav>
       )} />
@@ -86,7 +86,7 @@ function Shelf({ title, to, children, loading, error }: { title: string; to?: st
     </section>
   );
 }
-const grid = 'grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5';
+const grid = 'ds-stagger grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5';
 
 function MusicHome() {
   const me = useSpotifyProfile();

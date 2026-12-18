@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
 import { set as idbSet, del as idbDel } from 'idb-keyval';
 import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save } from 'lucide-react';
@@ -39,9 +40,9 @@ export default function SettingsPage() {
       <PageHeader title="Settings" subtitle="Changes save automatically on this device." />
       <div className="flex flex-col gap-6 md:flex-row">
         <nav className="flex shrink-0 gap-1 overflow-x-auto md:w-52 md:flex-col" aria-label="Settings sections">
-          {SECTIONS.map(s => <NavLink key={s.id} to={`/settings/${s.id}`} className={({ isActive }) => cn('flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted hover:bg-hover hover:text-text', (isActive || section === s.id) && 'bg-hover text-text')}><s.icon className="size-4" />{s.label}</NavLink>)}
+          {SECTIONS.map(s => <NavLink key={s.id} to={`/settings/${s.id}`} className={({ isActive }) => cn('relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted transition-colors hover:text-text', (isActive || section === s.id) && 'text-text')}>{section === s.id && <motion.span layoutId="settings-nav" className="absolute inset-0 rounded-lg bg-hover" aria-hidden />}<s.icon className="relative size-4" /><span className="relative">{s.label}</span></NavLink>)}
         </nav>
-        <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-4">
+        <div key={section} className="ds-stagger flex min-w-0 max-w-3xl flex-1 flex-col gap-4">
           {section === 'general' && <General />}
           {section === 'appearance' && <Appearance />}
           {section === 'dashboard' && <DashboardSettings />}

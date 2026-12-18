@@ -3,7 +3,7 @@ import * as DM from '@radix-ui/react-dropdown-menu';
 import * as CM from '@radix-ui/react-context-menu';
 import { cn } from '@/lib/utils';
 
-const content = 'z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-elevated p-1 text-sm shadow-xl shadow-black/30';
+const content = 'ds-pop z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-elevated p-1 text-sm shadow-xl shadow-black/30';
 const item = 'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted';
 
 export const DropdownMenu = DM.Root;

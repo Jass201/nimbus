@@ -71,7 +71,7 @@ export function HabitsWidget() {
           <span className="truncate text-[13px]">{h.icon} {h.name}</span>
           {days.map(d => {
             const k = ymd(d), on = entries.some(e => e.habitId === h.id && e.date === k);
-            return <button key={k} onClick={() => toggle(h.id, k)} aria-pressed={on} aria-label={`${h.name} ${format(d, 'EEEE')}`} className={cn('mx-auto size-5 rounded-full border transition-colors', on ? 'border-transparent' : 'border-border hover:border-muted')} style={on ? { background: h.color } : undefined} />;
+            return <button key={k} onClick={() => toggle(h.id, k)} aria-pressed={on} aria-label={`${h.name} ${format(d, 'EEEE')}`} className={cn('mx-auto size-5 rounded-full border transition-[background-color,border-color,transform] duration-200 hover:scale-110 active:scale-90', on ? 'border-transparent' : 'border-border hover:border-muted')} style={on ? { background: h.color } : undefined} />;
           })}
         </div>
       ))}

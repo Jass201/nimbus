@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Editor } from '@tiptap/react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNow, subDays } from 'date-fns';
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import { FileText, User, Star, Clock, Folder, Tag, Archive, Trash2, Plus, Search, Pin, PinOff, StarOff, FolderInput, Copy, ArchiveRestore, RotateCcw, MoreHorizontal, ArrowLeft, Check, AlertTriangle, Loader2, Download, Upload, X, Paperclip, Pencil, NotebookPen } from 'lucide-react';
@@ -112,13 +113,17 @@ export default function NotesPage() {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {list.length === 0 ? <EmptyState icon={view.kind === 'trash' ? Trash2 : NotebookPen} title={debounced ? 'No matching notes' : view.kind === 'trash' ? 'Trash is empty' : 'No notes here'} action={view.kind !== 'trash' && !debounced ? <Button size="sm" variant="secondary" onClick={create}><Plus /> New note</Button> : undefined} /> :
-            list.map(n => <NoteCard key={n.id} note={n} active={n.id === selectedId} onSelect={() => select(n.id)} onRemoved={() => n.id === selectedId && select(null)} />)}
+            <AnimatePresence initial={false}>{list.map(n => (
+              <motion.div key={n.id} layout="position" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -12, transition: { duration: 0.16 } }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+                <NoteCard note={n} active={n.id === selectedId} onSelect={() => select(n.id)} onRemoved={() => n.id === selectedId && select(null)} />
+              </motion.div>
+            ))}</AnimatePresence>}
         </div>
       </Card>
 
       {/* RIGHT: editor */}
       <Card className={cn('min-h-0 flex-col overflow-hidden', selected ? 'flex' : 'hidden lg:flex')}>
-        {selected ? <NoteView key={selected.id} note={selected} onBack={() => select(null)} /> : <EmptyState icon={FileText} title="Select a note" description="Or create a new one to start writing." action={<Button size="sm" onClick={create}><Plus /> New note</Button>} className="my-auto" />}
+        {selected ? <motion.div key={selected.id} className="flex h-full min-h-0 flex-col" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}><NoteView note={selected} onBack={() => select(null)} /></motion.div> : <EmptyState icon={FileText} title="Select a note" description="Or create a new one to start writing." action={<Button size="sm" onClick={create}><Plus /> New note</Button>} className="my-auto" />}
       </Card>
 
       <Dialog open={!!folderDialog} onOpenChange={o => !o && setFolderDialog(null)}>
@@ -139,7 +144,7 @@ function NoteCard({ note, active, onSelect, onRemoved }: { note: Note; active: b
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <button onClick={onSelect} className={cn('mb-1 w-full rounded-lg border p-3 text-left transition-colors', active ? 'border-primary/50 bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))]' : 'border-transparent hover:bg-hover')}>
+        <button onClick={onSelect} className={cn('mb-1 w-full rounded-lg border p-3 text-left transition-colors duration-200', active ? 'border-primary/50 bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))]' : 'border-transparent hover:bg-hover')}>
           <div className="flex items-start gap-2">
             <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{note.title || 'Untitled'}</p>
             {note.pinned && <Pin className="size-3 shrink-0 text-primary" aria-label="Pinned" />}

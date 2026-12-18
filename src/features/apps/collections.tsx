@@ -48,7 +48,7 @@ export function BookmarksApp() {
       <div className="flex flex-wrap items-center gap-2">{searchBox}<Button onClick={() => setEdit({ category: cat !== 'All' ? cat : '', favorite: false })}><Plus /> Add bookmark</Button></div>
       {cats.length > 0 && <CategoryChips cats={cats} value={cat} onChange={setCat} />}
       {list.length === 0 ? <Card><EmptyState icon={BookmarkIcon} title={q ? 'No matches' : 'No bookmarks'} description="Save the sites you use every day." /></Card> : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="ds-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {list.map(b => (
             <Card key={b.id} className="group flex items-center gap-3 p-3">
               <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-elevated text-xl"><Favicon url={b.url} title={b.title} icon={b.icon} /></span>
@@ -99,7 +99,7 @@ export function ClipboardApp() {
       <div className="flex flex-wrap items-center gap-2">{searchBox}<Button onClick={() => setEdit({ category: cat !== 'All' ? cat : '' })}><Plus /> New snippet</Button><Button variant="secondary" onClick={paste}><ClipboardPaste /> Save from clipboard</Button></div>
       {cats.length > 0 && <CategoryChips cats={cats} value={cat} onChange={setCat} />}
       {list.length === 0 ? <Card><EmptyState icon={ClipboardList} title={q ? 'No matches' : 'No snippets yet'} description="Save text you paste often, like addresses, replies or code." /></Card> : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="ds-stagger grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map(s => (
             <Card key={s.id} className="group flex flex-col gap-2 p-4">
               <div className="flex items-center gap-2"><p className="flex-1 truncate text-sm font-medium">{s.title}</p>{s.category && <Badge>{s.category}</Badge>}</div>
@@ -146,7 +146,7 @@ export function HabitsApp() {
         {activeCount > 0 && <div className="ml-auto flex items-center gap-3 text-sm"><span className="text-muted">Today</span><span className="font-semibold tnum">{doneToday}/{activeCount}</span><Progress value={(doneToday / activeCount) * 100} className="w-32" color="var(--success)" /></div>}
       </div>
       {list.length === 0 ? <Card><EmptyState icon={Flame} title={showArchived ? 'No archived habits' : 'Build a habit'} description="Track something small every day, like reading, a walk or drinking water." /></Card> : (
-        <div className="flex flex-col gap-3">
+        <div className="ds-stagger flex flex-col gap-3">
           {list.map(h => {
             const set = new Set(entries.filter(e => e.habitId === h.id).map(e => e.date));
             const streak = habitStreak(entries, h.id);
@@ -155,11 +155,11 @@ export function HabitsApp() {
             return (
               <Card key={h.id} className="group flex flex-col gap-3 p-4 md:flex-row md:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3 md:max-w-64">
-                  <button onClick={() => toggle(h.id, today)} aria-pressed={done} aria-label={`Mark ${h.name} done today`} className={cn('grid size-10 shrink-0 place-items-center rounded-full border-2 text-lg transition-colors', done ? 'border-transparent text-white' : 'border-border')} style={done ? { background: h.color } : undefined}>{done ? <Check className="size-5" /> : h.icon || ''}</button>
+                  <button onClick={() => toggle(h.id, today)} aria-pressed={done} aria-label={`Mark ${h.name} done today`} className={cn('grid size-10 shrink-0 place-items-center rounded-full border-2 text-lg transition-[background-color,border-color,transform] duration-200 active:scale-90', done ? 'border-transparent text-white' : 'border-border')} style={done ? { background: h.color } : undefined}>{done ? <Check className="size-5" /> : h.icon || ''}</button>
                   <div className="min-w-0"><p className="truncate font-medium">{h.icon} {h.name}</p><p className="text-xs text-muted"><Flame className="inline size-3 text-warning" /> {streak} day streak · {Math.round((last28 / 28) * 100)}% last 4 weeks</p></div>
                 </div>
                 <div className="flex flex-1 flex-wrap gap-1" role="group" aria-label={`${h.name} last 28 days`}>
-                  {days.map(d => { const k = ymd(d), on = set.has(k); return <button key={k} onClick={() => toggle(h.id, k)} title={format(d, 'EEE d MMM')} aria-pressed={on} aria-label={`${h.name} ${format(d, 'd MMMM')}`} className={cn('size-5 rounded-[5px] transition-colors', !on && 'bg-elevated hover:bg-hover', k === today && 'ring-1 ring-muted')} style={on ? { background: h.color } : undefined} />; })}
+                  {days.map(d => { const k = ymd(d), on = set.has(k); return <button key={k} onClick={() => toggle(h.id, k)} title={format(d, 'EEE d MMM')} aria-pressed={on} aria-label={`${h.name} ${format(d, 'd MMMM')}`} className={cn('size-5 rounded-[5px] transition-[background-color,transform] duration-200 hover:scale-110', !on && 'bg-elevated hover:bg-hover', k === today && 'ring-1 ring-muted')} style={on ? { background: h.color } : undefined} />; })}
                 </div>
                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                   <Button variant="subtle" size="icon-xs" onClick={() => setEdit(h)} aria-label={`Edit ${h.name}`}><Pencil /></Button>

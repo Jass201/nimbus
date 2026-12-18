@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useParams, useSearchParams } from 'react-router-d
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { motion, AnimatePresence } from 'framer-motion';
 import { addDays, isAfter, startOfWeek, subDays, format } from 'date-fns';
 import { Inbox, Sun, CalendarRange, AlertCircle, CheckCircle2, ListTodo, Plus, Search, GripVertical, Flag, Trash2, CalendarPlus, X, Repeat, Bell, Tag, MoreHorizontal, Pencil, CheckSquare, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
@@ -108,8 +109,9 @@ export default function TasksPage() {
       <aside className="shrink-0 lg:w-56">
         <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible" aria-label="Task sections">
           {SECTIONS.map(s => (
-            <NavLink key={s.id} to={`/tasks/${s.id}`} className={({ isActive }) => cn('flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted hover:bg-hover hover:text-text', (isActive || (section === s.id)) && 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-text', s.id === 'overdue' && counts.overdue > 0 && 'text-danger')}>
-              <s.icon className="size-4" /><span className="flex-1">{s.label}</span><span className="text-xs text-muted tnum">{counts[s.id] || ''}</span>
+            <NavLink key={s.id} to={`/tasks/${s.id}`} className={({ isActive }) => cn('relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted transition-colors hover:bg-hover hover:text-text', (isActive || (section === s.id)) && 'text-text', s.id === 'overdue' && counts.overdue > 0 && 'text-danger')}>
+              {section === s.id && <motion.span layoutId="task-section" className="absolute inset-0 rounded-lg bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]" aria-hidden />}
+              <s.icon className="relative size-4" /><span className="relative flex-1">{s.label}</span><span className="relative text-xs text-muted tnum">{counts[s.id] || ''}</span>
             </NavLink>
           ))}
         </nav>
@@ -152,7 +154,13 @@ export default function TasksPage() {
                 {groups.map(g => (
                   <div key={g.key} className="mb-2">
                     {g.label && <p className="px-2 pb-1 pt-2 text-xs font-medium text-muted">{g.label} <span className="tnum">· {g.items.length}</span></p>}
-                    {g.items.map(t => <TaskRow key={t.id} task={t} selected={t.id === selectedId} onOpen={() => open(t.id)} sortable={group === 'none'} />)}
+                    <AnimatePresence initial={false}>
+                      {g.items.map(t => (
+                        <motion.div key={t.id} layout="position" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+                          <TaskRow task={t} selected={t.id === selectedId} onOpen={() => open(t.id)} sortable={group === 'none'} />
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 ))}
               </SortableContext>
@@ -192,12 +200,12 @@ function TaskRow({ task, selected, onOpen, sortable }: { task: Task; selected: b
   const today = todayYmd();
   const doneSubs = task.subtasks.filter(s => s.done).length;
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('group flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-hover', selected && 'bg-hover', isDragging && 'z-10 bg-elevated shadow-lg')}>
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('group flex items-center gap-2 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-hover', selected && 'bg-hover', isDragging && 'z-10 bg-elevated shadow-lg ring-1 ring-primary/30')}>
       {sortable && <button ref={setActivatorNodeRef} {...attributes} {...listeners} className="cursor-grab touch-none text-muted opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label={`Reorder ${task.title}`}><GripVertical className="size-4" /></button>}
       <Checkbox checked={task.status === 'done'} onCheckedChange={() => { toggleTask(task.id); if (task.status !== 'done' && task.recurrence !== 'none') toast('Next occurrence scheduled'); }} aria-label={`Mark ${task.title} as ${task.status === 'done' ? 'not done' : 'done'}`} style={task.priority !== 'none' && task.status !== 'done' ? { borderColor: PRIORITY[task.priority].color } : undefined} />
       <button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left">
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-[13.5px]', task.status === 'done' && 'text-muted line-through')}>{task.title}</span>
+          <span className={cn('block truncate text-[13.5px] transition-colors duration-300', task.status === 'done' && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
           {(task.dueDate || task.subtasks.length > 0 || task.tags.length > 0) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
               {task.dueDate && <span className={cn(task.status !== 'done' && task.dueDate < today && 'text-danger', task.dueDate === today && 'text-primary')}>{fmtDate(task.dueDate, { relative: true })}{task.dueTime && ` ${fmtTime(task.dueTime)}`}</span>}
@@ -282,7 +290,7 @@ function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
 
   // Side panel on wide screens, dialog otherwise (only one is ever mounted)
   return wide ? (
-    <Card className="flex w-[380px] shrink-0 flex-col overflow-y-auto p-5">
+    <Card className="ds-rise flex w-[380px] shrink-0 flex-col overflow-y-auto p-5">
       <div className="-mt-1 mb-2 flex justify-end"><Button variant="subtle" size="icon-xs" onClick={onClose} aria-label="Close details"><X /></Button></div>
       {panel}
     </Card>
