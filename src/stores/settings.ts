@@ -11,8 +11,10 @@ export interface StandbySettings {
   showWeather: boolean;
   showEvents: boolean;
   showMusic: boolean;
-  background: 'theme' | 'black' | 'aurora' | 'artwork';
+  background: 'app' | 'theme' | 'black' | 'gradient' | 'aurora' | 'image' | 'artwork';
   brightness: number;
+  imageDim: number;
+  motion: boolean;
   keepAwake: boolean;
 }
 export interface Settings {
@@ -52,6 +54,10 @@ export interface Settings {
   reset: () => void;
 }
 
+export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
+/** Stored standby settings merged over defaults, so older saves gain new options. */
+export const useStandbySettings = () => ({ ...STANDBY_DEFAULTS, ...useSettings(s => s.standby) });
+
 const defaults: Omit<Settings, 'set' | 'reset'> = {
   profileName: '',
   profileEmoji: '',
@@ -67,7 +73,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   font: 'inter',
   navLayout: 'sidebar',
   contentWidth: 'wide',
-  standby: { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, background: 'theme', brightness: 100, keepAwake: false },
+  standby: STANDBY_DEFAULTS,
   density: 'comfortable',
   sidebar: 'expanded',
   sidebarCollapsed: false,

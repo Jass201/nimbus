@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
-import { set as idbSet, del as idbDel } from 'idb-keyval';
-import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3 } from 'lucide-react';
+import { set as idbSet, del as idbDel, get as idbGet } from 'idb-keyval';
+import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3, Layers, Moon, Disc3 } from 'lucide-react';
 import { THEMES, STYLES, FONTS, themeById } from '@/app/themes';
 import { startStandby } from '@/features/standby/Standby';
 import { toast } from 'sonner';
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { Card, Select, Switch, Segmented, Badge, Spinner, Slider } from '@/components/ui/misc';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
-import { useSettings, ACCENTS } from '@/stores/settings';
+import { useSettings, useStandbySettings, ACCENTS } from '@/stores/settings';
 import { useDashboards } from '@/stores/dashboards';
 import { useCalendar } from '@/stores/calendar';
 import { cn, downloadFile } from '@/lib/utils';
@@ -38,11 +38,13 @@ const SECTIONS = [
 
 export default function SettingsPage() {
   const { section = 'general' } = useParams();
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => { navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [section]);
   return (
     <div>
       <PageHeader title="Settings" subtitle="Changes save automatically on this device." />
       <div className="flex flex-col gap-6 md:flex-row">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto md:w-52 md:flex-col" aria-label="Settings sections">
+        <nav ref={navRef} className="flex shrink-0 gap-1 overflow-x-auto md:w-52 md:flex-col" aria-label="Settings sections">
           {SECTIONS.map(s => <NavLink key={s.id} to={`/settings/${s.id}`} className={({ isActive }) => cn('relative flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted transition-colors hover:text-text', (isActive || section === s.id) && 'text-text')}>{section === s.id && <motion.span layoutId="settings-nav" className="absolute inset-0 rounded-lg bg-hover" aria-hidden />}<s.icon className="relative size-4" /><span className="relative">{s.label}</span></NavLink>)}
         </nav>
         <div key={section} className="ds-stagger flex min-w-0 max-w-3xl flex-1 flex-col gap-4">
@@ -217,8 +219,21 @@ function Appearance() {
 
 function StandbySettings() {
   const s = useSettings();
-  const sb = s.standby;
+  const sb = useStandbySettings();
   const set = (patch: Partial<typeof sb>) => s.set({ standby: { ...sb, ...patch } });
+  const imgRef = useRef<HTMLInputElement>(null);
+  const [hasImage, setHasImage] = useState(false);
+  useEffect(() => { idbGet('standby-image').then(b => setHasImage(!!b)); }, []);
+  const appBgLabel = { plain: 'plain', gradient: 'gradient', aurora: 'aurora', dots: 'dots', grid: 'grid', image: 'image' }[s.background];
+  const bgOptions: { value: typeof sb.background; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { value: 'app', label: 'Same as app', icon: Layers },
+    { value: 'theme', label: 'Theme', icon: Square },
+    { value: 'black', label: 'Black', icon: Moon },
+    { value: 'gradient', label: 'Gradient', icon: Sunrise },
+    { value: 'aurora', label: 'Aurora', icon: Waves },
+    { value: 'image', label: 'Image', icon: ImageIcon },
+    { value: 'artwork', label: 'Album colours', icon: Disc3 },
+  ];
   const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   return (
     <>
@@ -233,7 +248,28 @@ function StandbySettings() {
       <Section title="Look">
         <Row label="Clock"><Segmented value={sb.clock} onChange={v => set({ clock: v })} options={[{ value: 'digital', label: 'Digital' }, { value: 'analog', label: 'Analog' }, { value: 'minimal', label: 'Minimal' }]} /></Row>
         <Row label="Show seconds"><Switch checked={sb.showSeconds} onCheckedChange={v => set({ showSeconds: v })} aria-label="Show seconds" /></Row>
-        <Row label="Background"><Segmented value={sb.background} onChange={v => set({ background: v })} options={[{ value: 'theme', label: 'Theme' }, { value: 'black', label: 'Black' }, { value: 'aurora', label: 'Aurora' }, { value: 'artwork', label: 'Album colours' }]} /></Row>
+        <div>
+          <p className="mb-2 text-sm">Background</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7" role="radiogroup" aria-label="Standby background">
+            {bgOptions.map(o => (
+              <button key={o.value} type="button" role="radio" aria-checked={sb.background === o.value}
+                onClick={() => { if (o.value === 'image' && !hasImage) imgRef.current?.click(); else set({ background: o.value }); }}
+                className={cn('flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-center text-xs transition-colors', sb.background === o.value ? 'border-primary bg-primary/10 text-text' : 'border-border text-muted hover:text-text')}>
+                <o.icon className="size-4" />{o.label}
+              </button>
+            ))}
+          </div>
+          {sb.background === 'app' && <p className="mt-2 text-xs text-muted">Uses your app background ({appBgLabel}). Change it under Appearance.</p>}
+          {sb.background === 'artwork' && <p className="mt-2 text-xs text-muted">Colours from the current album cover. Falls back to the theme when nothing is playing.</p>}
+        </div>
+        {sb.background === 'image' && (
+          <>
+            <Row label="Standby image" hint="Separate from the app background. Stored on this device only."><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => imgRef.current?.click()}><ImageIcon /> Change</Button><Button size="sm" variant="ghost" onClick={async () => { await idbDel('standby-image'); setHasImage(false); set({ background: 'app' }); }}>Remove</Button></div></Row>
+            <Row label="Dim image" hint={`${sb.imageDim}%`}><Slider value={[sb.imageDim]} min={0} max={85} step={5} onValueChange={([v]) => set({ imageDim: v })} className="w-44" aria-label="Dim standby image" /></Row>
+          </>
+        )}
+        <input ref={imgRef} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 12e6) { toast.error('Please choose an image under 12 MB'); return; } await idbSet('standby-image', f); setHasImage(true); set({ background: 'image' }); e.target.value = ''; }} />
+        <Row label="Animations" hint="Entrance, rolling digits and slowly moving backgrounds."><Switch checked={sb.motion} onCheckedChange={v => set({ motion: v })} aria-label="Standby animations" /></Row>
         <Row label="Brightness" hint={`${sb.brightness}%`}><Slider value={[sb.brightness]} min={20} max={100} step={5} onValueChange={([v]) => set({ brightness: v })} className="w-44" aria-label="Standby brightness" /></Row>
       </Section>
       <Section title="Information">

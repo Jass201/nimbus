@@ -84,7 +84,7 @@ body {
 }
 body.has-bg-image { background: var(--bg) var(--app-bg-image) center / cover fixed no-repeat; }
 body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 78%, transparent); pointer-events: none; z-index: 0; }
-body.bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%), radial-gradient(900px 700px at -10% 110%, color-mix(in srgb, var(--secondary) 10%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
+body.bg-gradient, .ds-bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%), radial-gradient(900px 700px at -10% 110%, color-mix(in srgb, var(--secondary) 10%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
 
 ::selection { background: color-mix(in srgb, var(--primary) 40%, transparent); }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
@@ -193,8 +193,8 @@ body.bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-m
 .cards-outline .ds-card { background: color-mix(in srgb, var(--card) 30%, transparent); border-color: color-mix(in srgb, var(--text) 16%, transparent); }
 
 /* ---------------- Backgrounds ---------------- */
-body.bg-dots { background-image: radial-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; background-attachment: fixed; }
-body.bg-grid { background-image: linear-gradient(color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px); background-size: 44px 44px; background-attachment: fixed; }
+body.bg-dots, .ds-bg-dots { background-image: radial-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; background-attachment: fixed; }
+body.bg-grid, .ds-bg-grid { background-image: linear-gradient(color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px); background-size: 44px 44px; background-attachment: fixed; }
 body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) var(--bg-dim), transparent); pointer-events: none; }
 
 .ds-aurora { overflow: hidden; background: var(--bg); }
@@ -210,3 +210,7 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 .ds-standby-shift { transition: transform 2.5s ease-in-out; }
 @keyframes ds-hint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .ds-standby-hint { animation: ds-hint 5s ease forwards; }
+
+.ds-kenburns { animation: ds-kenburns 70s ease-in-out infinite alternate; transform-origin: 60% 40%; }
+@keyframes ds-kenburns { from { transform: scale(1.03); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
+.reduce-motion .ds-kenburns, .ds-still .ds-kenburns, .ds-still.ds-aurora::before, .ds-still.ds-aurora::after, .ds-still .ds-aurora::before, .ds-still .ds-aurora::after { animation: none; }
