@@ -23,6 +23,8 @@ import { login, disconnect, redirectUri, useSpotifyAuth, SCOPES } from '@/featur
 import { useSpotifyProfile } from '@/features/music/spotify/hooks';
 import { parseICS, toICS } from '@/features/calendar/ics';
 import { STORAGE_PREFIX } from '@/stores/persist';
+import { usePlayer } from '@/features/music/player';
+import { useDynamicColor } from '@/stores/dynamicColor';
 
 const SECTIONS = [
   { id: 'general', label: 'General', icon: User },
@@ -142,6 +144,10 @@ function Appearance() {
             <input type="color" value={s.accent} onChange={e => s.set({ accent: e.target.value })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent" aria-label="Custom accent colour" />
           </div>
         </Row>
+        <Row label="Dynamic colour" hint={s.dynamicColor === 'off' ? 'Match the colours of the album that’s playing on Spotify.' : 'Follows the album that’s playing. Your accent is used when nothing is playing.'}>
+          <Segmented value={s.dynamicColor} onChange={v => s.set({ dynamicColor: v })} options={[{ value: 'off', label: 'Off' }, { value: 'accent', label: 'Accent' }, { value: 'tint', label: 'Accent + tint' }]} />
+        </Row>
+        {s.dynamicColor !== 'off' && <DynamicPreview />}
         <Row label="Secondary accent"><input type="color" value={s.secondaryAccent} onChange={e => s.set({ secondaryAccent: e.target.value })} className="h-8 w-12 cursor-pointer rounded-md border border-border bg-elevated" aria-label="Secondary accent" /></Row>
       </Section>
 
@@ -214,6 +220,24 @@ function Appearance() {
         {Object.keys(s.surfaceOverrides).length > 0 && <div><Button size="sm" variant="ghost" onClick={() => s.set({ surfaceOverrides: {} })}><RotateCcw /> Reset to theme colours</Button></div>}
       </Section>
     </>
+  );
+}
+
+/** Shows which album the dynamic colour is coming from. */
+function DynamicPreview() {
+  const player = usePlayer();
+  const colors = useDynamicColor(d => d.colors);
+  const track = player.state?.track;
+  const art = track?.album.images.at(-1)?.url ?? track?.album.images[0]?.url;
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-elevated px-3 py-2.5 text-[13px]">
+      {track && art ? <img src={art} alt="" className="size-9 rounded-md object-cover" /> : <span className="grid size-9 place-items-center rounded-md bg-card"><Disc3 className="size-4 text-muted" /></span>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate">{track ? track.name : 'Nothing playing'}</p>
+        <p className="truncate text-xs text-muted">{track ? (colors ? 'Colours taken from this cover' : 'Reading colours…') : player.connected ? 'Play something on Spotify to see it change' : 'Connect Spotify under Integrations to use this'}</p>
+      </div>
+      {colors && <div className="flex gap-1">{colors.map((c, i) => <span key={i} className="size-5 rounded-full border border-border" style={{ background: c }} />)}</div>}
+    </div>
   );
 }
 

@@ -15,6 +15,7 @@ import { useSyncEngine } from '@/services/sync';
 import { useBackups } from '@/services/backup';
 import { NAV } from './nav';
 import { Standby, useIdleStandby } from '@/features/standby/Standby';
+import { useDynamicColorSource } from '@/features/music/useDynamicColorSource';
 
 function useIsNarrow(px: number) {
   const [n, setN] = useState(() => matchMedia(`(max-width:${px}px)`).matches);
@@ -80,7 +81,10 @@ export function AppShell() {
         <CommandPalette />
         <QuickCapture />
         <Standby />
+        <DynamicColorSource />
       </div>
     </PlayerProvider>
   );
 }
+
+function DynamicColorSource() { useDynamicColorSource(); return null; }

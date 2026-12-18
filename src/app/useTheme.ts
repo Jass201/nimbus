@@ -3,6 +3,8 @@ import { useSettings } from '@/stores/settings';
 import { get as idbGet } from 'idb-keyval';
 import { readableOn } from '@/lib/utils';
 import { themeById, FONTS, type SurfaceKey } from './themes';
+import { useDynamicColor } from '@/stores/dynamicColor';
+import { toneForAccent, mixHex } from '@/features/music/color';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/nunito';
@@ -15,6 +17,7 @@ const SURFACE_VARS: SurfaceKey[] = ['bg', 'sidebar', 'card', 'elevated', 'border
 /** Applies theme, accent, density, background and motion preferences to <html>/<body>. */
 export function useThemeEffect() {
   const s = useSettings();
+  const dyn = useDynamicColor(d => d.colors);
   useEffect(() => {
     const root = document.documentElement;
     const mq = matchMedia('(prefers-color-scheme: light)');
@@ -23,14 +26,28 @@ export function useThemeEffect() {
       root.classList.toggle('light', light);
       root.classList.toggle('dark', !light);
       const surface = { ...themeById(s.themePreset)[light ? 'light' : 'dark'], ...s.surfaceOverrides };
+      const dynamic = s.dynamicColor !== 'off' && dyn;
+      const accent = dynamic ? toneForAccent(dyn[0], light) : s.accent;
+      const secondary = dynamic ? toneForAccent(dyn[1], light) : s.secondaryAccent;
+      if (dynamic && s.dynamicColor === 'tint') {
+        // a soft wash of the album colour over the theme surfaces
+        const k = light ? 0.6 : 1;
+        const amount: Partial<Record<SurfaceKey, number>> = { bg: 0.07, sidebar: 0.075, card: 0.085, elevated: 0.1, border: 0.14 };
+        for (const [key, t] of Object.entries(amount) as [SurfaceKey, number][]) surface[key] = mixHex(surface[key], accent, t * k);
+      }
       for (const k of SURFACE_VARS) root.style.setProperty(`--${k}`, surface[k]);
       root.style.setProperty('--hover', light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.045)');
+      root.style.setProperty('--primary', accent);
+      root.style.setProperty('--primary-fg', readableOn(accent));
+      root.style.setProperty('--secondary', secondary);
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface.bg);
     };
     apply();
+    // enable colour transitions only after the saved theme has painted, so page loads don't fade in from the defaults
+    if (!root.classList.contains('ds-ready')) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ds-ready')));
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [s.theme, s.themePreset, s.surfaceOverrides]);
+  }, [s.theme, s.themePreset, s.surfaceOverrides, s.accent, s.secondaryAccent, s.dynamicColor, dyn]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -40,13 +57,7 @@ export function useThemeEffect() {
     root.style.setProperty('--bg-dim', `${s.bgDim}%`);
   }, [s.cardStyle, s.radius, s.font, s.bgDim]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('--primary', s.accent);
-    root.style.setProperty('--primary-fg', readableOn(s.accent));
-    root.style.setProperty('--secondary', s.secondaryAccent);
-    root.classList.toggle('compact', s.density === 'compact');
-  }, [s.accent, s.secondaryAccent, s.density]);
+  useEffect(() => { document.documentElement.classList.toggle('compact', s.density === 'compact'); }, [s.density]);
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');

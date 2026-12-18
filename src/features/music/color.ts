@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 /* Extracts a dominant + secondary colour from album artwork and adjusts them for readable contrast. */
-export interface Palette { primary: string; secondary: string; }
+/** primary/secondary are darkened for backgrounds; vivid holds the original colours for accents. */
+export interface Palette { primary: string; secondary: string; vivid?: [string, string]; }
 const cache = new Map<string, Palette>();
 const FALLBACK: Palette = { primary: '#3a3560', secondary: '#1d1e24' };
 
@@ -45,7 +46,7 @@ export async function extractPalette(url: string): Promise<Palette> {
   const adjust = (x: { r: number; g: number; b: number }, maxL: number) => { const [h, s, l] = rgbToHsl(x.r, x.g, x.b); return hslToHex(h, Math.min(0.75, s * 1.1), Math.min(maxL, Math.max(0.16, l))); };
   const first = ranked[0];
   const second = ranked.find(x => Math.abs(x.r - first.r) + Math.abs(x.g - first.g) + Math.abs(x.b - first.b) > 90) ?? ranked[1] ?? first;
-  const p = { primary: adjust(first, 0.38), secondary: adjust(second, 0.24) };
+  const p: Palette = { primary: adjust(first, 0.38), secondary: adjust(second, 0.24), vivid: [toHex(first.r, first.g, first.b), toHex(second.r, second.g, second.b)] };
   cache.set(url, p);
   return p;
 }
@@ -59,4 +60,20 @@ export function usePalette(url: string | undefined) {
     return () => { alive = false; };
   }, [url]);
   return p;
+}
+
+const hexToRgb = (hex: string) => { const n = parseInt(hex.replace('#', '').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const; };
+
+/** Re-tones an album colour so it works as an accent on a dark or light interface. */
+export function toneForAccent(hex: string, light: boolean) {
+  const [h, s, l] = rgbToHsl(...hexToRgb(hex));
+  const sat = s < 0.12 ? s : Math.min(0.85, Math.max(0.45, s));
+  const lum = light ? Math.min(0.5, Math.max(0.38, l)) : Math.min(0.74, Math.max(0.62, l));
+  return hslToHex(h, sat, lum);
+}
+
+/** Mixes b into a by t (0–1). */
+export function mixHex(a: string, b: string, t: number) {
+  const x = hexToRgb(a), y = hexToRgb(b);
+  return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
 }

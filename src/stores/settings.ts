@@ -23,6 +23,7 @@ export interface Settings {
   theme: ThemeMode;
   accent: string;
   secondaryAccent: string;
+  dynamicColor: 'off' | 'accent' | 'tint';
   themePreset: string;
   surfaceOverrides: Partial<Record<SurfaceKey, string>>;
   background: 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid' | 'image';
@@ -64,6 +65,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   theme: 'dark',
   accent: '#9585F5',
   secondaryAccent: '#729CF5',
+  dynamicColor: 'off',
   themePreset: 'charcoal',
   surfaceOverrides: {},
   background: 'plain',

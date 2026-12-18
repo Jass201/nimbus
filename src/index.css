@@ -5,6 +5,14 @@
    Colours are CSS variables so theme (dark/light) and accent can
    change at runtime. Tailwind utilities map onto them via @theme.
 ---------------------------------------------------------------- */
+@property --primary { syntax: '<color>'; inherits: true; initial-value: #9585f5; }
+@property --secondary { syntax: '<color>'; inherits: true; initial-value: #729cf5; }
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #17181d; }
+@property --sidebar { syntax: '<color>'; inherits: true; initial-value: #1d1e24; }
+@property --card { syntax: '<color>'; inherits: true; initial-value: #23252c; }
+@property --elevated { syntax: '<color>'; inherits: true; initial-value: #292b33; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #353740; }
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -214,3 +222,7 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 .ds-kenburns { animation: ds-kenburns 70s ease-in-out infinite alternate; transform-origin: 60% 40%; }
 @keyframes ds-kenburns { from { transform: scale(1.03); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
 .reduce-motion .ds-kenburns, .ds-still .ds-kenburns, .ds-still.ds-aurora::before, .ds-still.ds-aurora::after, .ds-still .ds-aurora::before, .ds-still .ds-aurora::after { animation: none; }
+
+/* Colours glide when the theme or the album colour changes */
+:root { transition: --primary 0.9s ease, --secondary 0.9s ease, --bg 0.9s ease, --sidebar 0.9s ease, --card 0.9s ease, --elevated 0.9s ease, --border 0.9s ease; }
+:root.reduce-motion, :root:not(.ds-ready) { transition: none; }
