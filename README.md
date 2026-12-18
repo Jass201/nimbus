@@ -16,7 +16,7 @@ It is **local-first**: everything works straight away and is saved in your brows
 | **Calendar** | Day, week, month and agenda views. Create, edit and delete events, and drag or resize them. Supports recurring events (with "this occurrence" or "whole series"), all-day events, colour-coded categories, reminders, descriptions, locations, search and filters. You can also show tasks that have due dates. Exchanges `.ics` files with Google Calendar, Apple Calendar and Outlook. |
 | **Tasks** | Inbox, Today, Upcoming, Overdue, Completed, All, and custom projects. Each task can have a priority, due date and time, category, tags, status, subtasks, a repeat rule and a reminder. Sort by dragging, filter, search, group, see completion stats, and turn any task into a calendar event. Typing `!` sets high priority and `#tag` adds a tag. |
 | **Notes** | Three-column layout: folders, tags, favourites, recent, archived and recently deleted on the left; searchable note cards (with pinning and a right-click menu) in the middle; a TipTap editor on the right. The editor has headings, bold, italic and underline, lists, checklists, links, code blocks, quotes, images and file attachments, plus Markdown shortcuts and Markdown import/export. Autosave shows a saving / saved / error status. |
-| **Music** | Spotify integration using PKCE sign-in (no client secret anywhere). Music home with recently played, playlists, saved albums, liked songs, top artists and tracks, "more from artists you love", search, playlist/album/artist pages and listening history. A mini player stays on every page, and an expanded player shows the queue, synced lyrics (from LRCLIB, an open lyrics database; tap a line to jump to it, or add your own) and details, with colours pulled from the album art. You can switch devices, and with Premium play in the browser via the Web Playback SDK. |
+| **Music** | Spotify integration using PKCE sign-in (no client secret anywhere). Music home with recently played, playlists, saved albums, liked songs, top artists and tracks, "more from artists you love", search, playlist/album/artist pages and listening history. A mini player stays on every page, and an expanded player shows the queue, synced lyrics (from LRCLIB, an open lyrics database; tap a line to jump to it, or add your own) and details, with colours pulled from the album art. You can switch devices, and with Premium play in the browser via the Web Playback SDK. You can also switch to **YouTube Music** (see below). |
 | **Applications** | Weather (hourly and 7-day), world clock, alarms, countdown timer and stopwatch with presets, Pomodoro with session history, a standard and scientific calculator, bookmarks, clipboard snippets, finance (income, expenses, categories, budgets, monthly summaries) and habits (streaks and progress). |
 | **Appearance** | 10 themes (Charcoal, Midnight, Graphite, Pure black, Forest, Ocean, Nord, Mocha, Rosé, Sunset), each with a dark and a light version. Five interface styles (Classic, Minimal, Soft, Studio, Editorial) set the navigation, card look, corners and font in one click, and each option can still be changed on its own. Dynamic colour takes the accent (and optionally a soft tint of the whole interface) from the album playing on Spotify, gliding between songs. Also: accent colours, custom surface colours, sidebar or top-bar navigation, content width, backgrounds (plain, gradient, moving aurora, dots, grid, or your own image with dimming), density and motion. Fonts are self-hosted. |
 | **Standby** | A full-screen clock (digital, analog or minimal) that starts after 1–60 minutes without input, or from the top bar or command palette. It can show the date, weather, your next event, what's playing and the lyric line being sung. The background can match the app or be set separately (theme, black, gradient, aurora, your own image with a slow zoom, or album colours), with adjustable brightness. It animates in and out, digits roll as they change and analog hands sweep smoothly (all can be turned off), an optional keep-screen-awake setting and burn-in protection. Move the mouse or press any key to return. |
@@ -40,6 +40,23 @@ Spotify's rules for Development Mode apps (since February 2026): the app owner n
 - Spotify has no lyrics API for third-party apps, and scraping isn't allowed. You can add lyrics yourself as plain text, or in LRC format (`[01:23.45] line`) for synced highlighting.
 - Spotify removed its recommendations endpoint for new apps. "More from artists you love" is built from your top artists instead.
 - Search returns up to 10 results per type, which is Spotify's current Development Mode limit.
+
+## YouTube Music (optional)
+
+Switch services under **Music → Spotify / YouTube Music**, or in **Settings → Integrations**.
+
+YouTube Music has no official API for apps, so DAYSPACE uses YouTube's official tools and nothing unofficial:
+- **Playback** runs in YouTube's own embedded player. YouTube requires that player to stay visible (at least 200 × 200 px) while it plays, so the video shows in a small card, the Music page panel, the full player or standby. Hiding it pauses playback. Playback happens in this browser only; there's no remote device control like Spotify Connect.
+- **Pasting a link works without signing in.** Paste any YouTube or YouTube Music link (song, video or playlist).
+- **Signing in with Google** adds your playlists, liked videos and music search. This uses the YouTube Data API with read-only access.
+
+To enable sign-in:
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **YouTube Data API v3**.
+2. Configure the OAuth consent screen (External) and add yourself as a test user.
+3. Create an **OAuth client ID** of type *Web application*, and add your site's origin (for example `https://jass201.github.io`) under *Authorized JavaScript origins*.
+4. Paste the client ID in **Settings → Integrations → YouTube Music**, or set it as the repository variable `VITE_GOOGLE_CLIENT_ID`. No client secret is used.
+
+Searches use your project's free daily quota (about 100 searches a day). The access token stays in this browser and is never synced.
 
 ## Supabase sync (optional)
 
@@ -84,6 +101,7 @@ There is no DAYSPACE server. Your browser talks directly to these services, and 
 - Open-Meteo (weather)
 - BigDataCloud (turning your location into a city name)
 - Spotify (if connected)
+- YouTube and Google (if you use YouTube Music: the embedded player, and the Data API when signed in)
 - LRCLIB (song title, artist, album and length, to find lyrics; can be turned off in Settings → Integrations)
 - Google's favicon service (bookmark icons)
 - your own Supabase project (if configured)

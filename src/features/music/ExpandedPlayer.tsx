@@ -11,6 +11,8 @@ import { usePalette } from './color';
 import { useLyrics } from './lyrics';
 import { useTrackLyrics, useActiveLine } from './lrclib';
 import { bestImage, useQueue } from './spotify/hooks';
+import { YouTubeSlot } from './youtube/Surface';
+import { thumb } from './youtube/util';
 import { Artwork, DeviceLabel, DevicePicker, LikeButton, ProgressBar, TransportControls, VolumeControl, ConnectSpotify } from './components';
 
 export function ExpandedPlayer() {
@@ -47,10 +49,14 @@ export function ExpandedPlayer() {
             {!p.connected ? <div className="m-auto w-full max-w-md px-4"><ConnectSpotify /></div> : (
               <div className="grid min-h-0 flex-1 gap-8 overflow-y-auto px-6 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:px-14">
                 <div className="flex flex-col items-center justify-center gap-6">
+                  {p.provider === 'youtube' && t ? (
+                    <div className="w-full max-w-[min(640px,100%)] overflow-hidden rounded-2xl shadow-2xl shadow-black/50"><YouTubeSlot z={60} className="aspect-video w-full min-h-[200px]" /></div>
+                  ) : (
                   <motion.div key={t?.id} initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4 }}
                     className="aspect-square w-full max-w-[min(420px,48vh)] overflow-hidden rounded-2xl shadow-2xl shadow-black/50">
                     {art ? <img src={art} alt={t?.album.name ?? ''} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-white/10"><Music2 className="size-16 text-white/40" /></div>}
                   </motion.div>
+                  )}
                   <div className="w-full max-w-[420px]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -96,8 +102,9 @@ export function ExpandedPlayer() {
 }
 
 function QueuePanel() {
-  const q = useQueue();
   const p = usePlayer();
+  const q = useQueue(p.provider === 'spotify');
+  if (p.provider === 'youtube') return <YouTubeQueue />;
   if (q.isLoading) return <div className="grid h-40 place-items-center"><Spinner className="text-white/70" /></div>;
   if (q.error) return <p className="p-4 text-sm text-white/70">{(q.error as Error).message}</p>;
   const cur = q.data?.currently_playing;
@@ -184,14 +191,32 @@ function LyricsPanel() {
   );
 }
 
+function YouTubeQueue() {
+  const p = usePlayer();
+  const list = p.queue ?? [];
+  const idx = p.queueIndex ?? 0;
+  if (!list.length) return <p className="p-4 text-sm text-white/70">Nothing queued.</p>;
+  return (
+    <div className="flex flex-col gap-1 text-white">
+      <p className="px-2 pt-2 text-xs font-medium uppercase tracking-wider text-white/50">Up next · {list.length} in this list</p>
+      {list.slice(0, 200).map((v, i) => (
+        <button key={`${v.id}-${i}`} type="button" onClick={() => p.playAt?.(i)} className={cn('flex items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/10', i === idx && 'bg-white/10')}>
+          <img src={v.image ?? thumb(v.id, 'mq')} alt="" className="h-9 w-16 shrink-0 rounded object-cover" loading="lazy" />
+          <span className="min-w-0 flex-1"><span className={cn('block truncate text-sm font-medium', i === idx && 'text-[var(--primary)]')}>{v.name || (i === idx ? p.state?.track?.name : `Item ${i + 1}`)}</span>{v.artist && <span className="block truncate text-xs text-white/60">{v.artist}</span>}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function DetailsPanel() {
   const p = usePlayer();
   const t = p.state?.track;
   if (!t) return <EmptyState icon={Info} title="Nothing playing" />;
   const rows: [string, React.ReactNode][] = [
     ['Track', t.name],
-    ['Artists', t.artists.map((a, i) => <span key={a.id ?? i}>{i > 0 && ', '}<Link className="hover:underline" to={`/music/artist/${a.id}`} onClick={() => useExpandedPlayer.getState().set({ open: false })}>{a.name}</Link></span>)],
-    ['Album', <Link className="hover:underline" to={`/music/album/${t.album.id}`} onClick={() => useExpandedPlayer.getState().set({ open: false })}>{t.album.name}</Link>],
+    ['Artists', p.provider === 'youtube' ? t.artists.map(a => a.name).join(', ') : t.artists.map((a, i) => <span key={a.id ?? i}>{i > 0 && ', '}<Link className="hover:underline" to={`/music/artist/${a.id}`} onClick={() => useExpandedPlayer.getState().set({ open: false })}>{a.name}</Link></span>)],
+    ...(p.provider === 'spotify' ? [['Album', <Link className="hover:underline" to={`/music/album/${t.album.id}`} onClick={() => useExpandedPlayer.getState().set({ open: false })}>{t.album.name}</Link>] as [string, React.ReactNode]] : []),
     ['Duration', formatDuration(t.durationMs)],
     ['Device', p.state?.device ? `${p.state.device.isThisBrowser ? 'This browser' : p.state.device.name} (${p.state.device.type})` : '—'],
     ['Shuffle', p.state?.shuffle ? 'On' : 'Off'],
@@ -200,7 +225,9 @@ function DetailsPanel() {
   return (
     <dl className="flex flex-col gap-1 p-2 text-sm text-white">
       {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[100px_1fr] gap-3 rounded-lg px-2 py-2 hover:bg-white/5"><dt className="text-white/50">{k}</dt><dd className="min-w-0 truncate">{v}</dd></div>)}
-      <a className="mt-2 px-2 text-xs text-white/60 hover:text-white hover:underline" href={`https://open.spotify.com/track/${t.id}`} target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>
+      {p.provider === 'youtube'
+        ? <a className="mt-2 px-2 text-xs text-white/60 hover:text-white hover:underline" href={`https://music.youtube.com/watch?v=${t.id}`} target="_blank" rel="noopener noreferrer">Open in YouTube Music ↗</a>
+        : <a className="mt-2 px-2 text-xs text-white/60 hover:text-white hover:underline" href={`https://open.spotify.com/track/${t.id}`} target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>}
     </dl>
   );
 }

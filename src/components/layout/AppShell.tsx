@@ -17,6 +17,7 @@ import { useBackups } from '@/services/backup';
 import { NAV } from './nav';
 import { Standby, useIdleStandby } from '@/features/standby/Standby';
 import { useDynamicColorSource } from '@/features/music/useDynamicColorSource';
+import { YouTubeDock } from '@/features/music/youtube/Surface';
 
 function useIsNarrow(px: number) {
   const [n, setN] = useState(() => matchMedia(`(max-width:${px}px)`).matches);
@@ -79,6 +80,7 @@ export function AppShell() {
           </main>
         </div>
         <MiniPlayer />
+        <YouTubeDock />
         <ExpandedPlayer />
         <CommandPalette />
         <QuickCapture />

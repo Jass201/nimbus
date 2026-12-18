@@ -24,6 +24,8 @@ import { useSpotifyProfile } from '@/features/music/spotify/hooks';
 import { parseICS, toICS } from '@/features/calendar/ics';
 import { STORAGE_PREFIX } from '@/stores/persist';
 import { usePlayer } from '@/features/music/player';
+import { MusicServiceSwitch } from '@/features/music/components';
+import { googleLogin, googleLogout, useGoogleStatus } from '@/features/music/youtube/auth';
 import { useDynamicColor } from '@/stores/dynamicColor';
 
 const SECTIONS = [
@@ -234,7 +236,7 @@ function DynamicPreview() {
       {track && art ? <img src={art} alt="" className="size-9 rounded-md object-cover" /> : <span className="grid size-9 place-items-center rounded-md bg-card"><Disc3 className="size-4 text-muted" /></span>}
       <div className="min-w-0 flex-1">
         <p className="truncate">{track ? track.name : 'Nothing playing'}</p>
-        <p className="truncate text-xs text-muted">{track ? (colors ? 'Colours taken from this cover' : 'Reading colours…') : player.connected ? 'Play something on Spotify to see it change' : 'Connect Spotify under Integrations to use this'}</p>
+        <p className="truncate text-xs text-muted">{track ? (colors ? 'Colours taken from this cover' : 'Reading colours…') : player.provider === 'youtube' ? 'Play something with YouTube to see it change' : player.connected ? 'Play something on Spotify to see it change' : 'Connect Spotify under Integrations to use this'}</p>
       </div>
       {colors && <div className="flex gap-1">{colors.map((c, i) => <span key={i} className="size-5 rounded-full border border-border" style={{ background: c }} />)}</div>}
     </div>
@@ -380,6 +382,10 @@ function Integrations() {
   const { events, importEvents, categories } = useCalendar();
   return (
     <>
+      <Section title="Music service" description="Choose which service the player, music widgets, standby and dynamic colour use. You can switch any time.">
+        <MusicServiceSwitch />
+      </Section>
+      <YouTubeSettings />
       <Section title="Spotify" description="DAYSPACE uses Spotify's Authorization Code flow with PKCE. No client secret is ever used, and tokens stay in this browser.">
         <div className="flex items-center gap-3 rounded-lg bg-elevated p-3">
           <Music2 className="size-5 text-[#1DB954]" />
@@ -530,6 +536,40 @@ function DataSettings() {
   );
 }
 
+function YouTubeSettings() {
+  const s = useSettings();
+  const status = useGoogleStatus();
+  const [cid, setCid] = useState(s.googleClientId);
+  const [busy, setBusy] = useState(false);
+  const envId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+  const origin = location.origin;
+  return (
+    <Section title="YouTube Music" description="Music plays with YouTube’s official embedded player, shown in a small video card while it plays (YouTube requires it to stay visible). Signing in with Google is optional: it adds your playlists, liked videos and search.">
+      <div className="flex items-center gap-3 rounded-lg bg-elevated p-3">
+        <span className="grid size-9 place-items-center rounded-lg bg-[#ff0033]/15 text-[#ff0033]"><Music2 className="size-4" /></span>
+        <div className="min-w-0 flex-1 text-sm"><p className="font-medium">{status === 'connected' ? 'Signed in with Google' : status === 'expired' ? 'Google session ended' : 'Not signed in'}</p><p className="text-xs text-muted">{status === 'connected' ? 'Read-only access to your YouTube playlists' : 'Links play without signing in'}</p></div>
+        {status === 'none'
+          ? <Button size="sm" disabled={busy || !(cid || envId)} onClick={async () => { setBusy(true); try { await googleLogin(); toast.success('Signed in to YouTube'); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Sign in</Button>
+          : <div className="flex gap-1">{status === 'expired' && <Button size="sm" onClick={() => googleLogin().catch(e => toast.error((e as Error).message))}>Sign in again</Button>}<Button size="sm" variant="secondary" onClick={() => { googleLogout(); toast('Signed out of Google'); }}><LogOut /> Sign out</Button></div>}
+      </div>
+      <Field label="Google OAuth client ID" hint={envId ? 'A client ID is already configured for this site. Enter one here only to override it.' : undefined}>
+        <div className="flex gap-2"><Input value={cid} onChange={e => setCid(e.target.value)} placeholder="1234567890-abc.apps.googleusercontent.com" className="font-mono text-xs" /><Button variant="secondary" onClick={() => { s.set({ googleClientId: cid.trim() }); toast.success('Saved'); }} disabled={cid.trim() === s.googleClientId}><Save /> Save</Button></div>
+      </Field>
+      <details className="rounded-lg bg-elevated p-3 text-xs text-muted [&_li]:mt-1">
+        <summary className="cursor-pointer text-[13px] font-medium text-text">How to get a client ID (about 5 minutes)</summary>
+        <ol className="mt-2 list-decimal pl-5">
+          <li>Open <a className="text-primary hover:underline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> and create a project.</li>
+          <li>Under “APIs &amp; Services → Library”, enable <b>YouTube Data API v3</b>.</li>
+          <li>Under “OAuth consent screen”, choose External, fill in the app name and your email, and add yourself as a test user.</li>
+          <li>Under “Credentials → Create credentials → OAuth client ID”, choose <b>Web application</b> and add this exact origin under “Authorized JavaScript origins”:<div className="mt-1 flex items-center gap-2"><code className="rounded bg-card px-2 py-1 text-text">{origin}</code><Button size="icon-xs" variant="subtle" aria-label="Copy origin" onClick={() => { navigator.clipboard.writeText(origin); toast('Copied'); }}><Copy /></Button></div></li>
+          <li>Copy the client ID here. No client secret is needed (and none should ever be put in the app).</li>
+        </ol>
+        <p className="mt-2">Searches use your project’s free daily YouTube quota (about 100 searches a day). Browsing playlists uses very little.</p>
+      </details>
+    </Section>
+  );
+}
+
 function LyricsSettings() {
   const s = useSettings();
   const [cleared, setCleared] = useState(false);
@@ -545,6 +585,7 @@ function LyricsSettings() {
 
 function Privacy() {
   const { session } = useSupabaseSession();
+  const googleSignedIn = useGoogleStatus() !== 'none';
   const { tokens } = useSpotifyAuth();
   const profile = useSpotifyProfile();
   const [perms, setPerms] = useState<Record<string, string>>({});
@@ -560,6 +601,7 @@ function Privacy() {
       </Section>
       <Section title="Connected applications">
         <Row label="Spotify" hint={tokens ? `${profile.data?.display_name ?? 'Connected'} · ${tokens.scope.split(' ').length} permissions` : 'Not connected'}>{tokens && <Button size="xs" variant="secondary" onClick={() => { disconnect(); toast('Spotify disconnected'); }}>Revoke</Button>}</Row>
+        <Row label="Google (YouTube)" hint={googleSignedIn ? 'Read-only access to your YouTube playlists' : 'Not signed in'}>{googleSignedIn && <Button size="xs" variant="secondary" onClick={() => { googleLogout(); toast('Signed out of Google'); }}>Revoke</Button>}</Row>
         {tokens && <p className="text-xs text-muted">To fully revoke access, also remove DAYSPACE under <a className="text-primary hover:underline" href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener noreferrer">Spotify → Manage apps</a>.</p>}
       </Section>
       <Section title="Browser permissions" description="DAYSPACE only asks for a permission when you use a feature that needs it.">
@@ -570,7 +612,7 @@ function Privacy() {
       <Section title="What leaves this device">
         <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
           <li>Weather lookups (coordinates) go to Open-Meteo; city names for your location come from BigDataCloud.</li>
-          <li>Music requests go directly from your browser to Spotify.</li>
+          <li>Music requests go directly from your browser to Spotify, or to YouTube and Google if you use YouTube Music. YouTube’s player is loaded from youtube.com and follows Google’s privacy policy.</li>
           <li>With online lyrics on, the title, artist, album and length of the song you play are sent to LRCLIB to find lyrics.</li>
           <li>Bookmark icons are fetched from Google's favicon service.</li>
           <li>If you connect Supabase, your data syncs to your own Supabase project, never Spotify tokens.</li>

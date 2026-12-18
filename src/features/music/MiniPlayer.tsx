@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/misc';
 import { cn } from '@/lib/utils';
 import { usePlayer, useExpandedPlayer, useProgress } from './player';
+import { useYtSurface } from './youtube/player';
 import { Artwork, ConnectSpotify, DeviceLabel, DevicePicker, LikeButton, ProgressBar, TransportControls, VolumeControl } from './components';
 
 /** Persistent bottom player, visible on every page. */
@@ -32,8 +33,8 @@ export function MiniPlayer() {
               <button onClick={() => expand({ open: true })} aria-label="Open expanded player" className="shrink-0 transition-transform duration-200 hover:scale-105"><AnimatePresence mode="wait"><motion.span key={t?.id ?? 'none'} className="block" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2 }}><Artwork images={t?.album.images} size={44} /></motion.span></AnimatePresence></button>
               <motion.div key={t?.id ?? 'none'} className="min-w-0" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
                 <p className="truncate text-[13px] font-medium">{t?.name ?? (p.loading ? 'Loading…' : 'Nothing playing')}</p>
-                {t ? <p className="truncate text-xs text-muted">{t.artists.map(a => a.name).join(', ')}</p> : <p className="truncate text-xs text-muted">Pick something on the <Link to="/music" className="text-primary hover:underline">Music</Link> page or open Spotify on a device</p>}
-                <DeviceLabel className="hidden md:inline-flex" />
+                {t ? <p className="truncate text-xs text-muted">{t.artists.map(a => a.name).join(', ')}</p> : <p className="truncate text-xs text-muted">Pick something on the <Link to="/music" className="text-primary hover:underline">Music</Link> page{p.provider === 'spotify' ? ' or open Spotify on a device' : ''}</p>}
+                {p.provider === 'spotify' ? <DeviceLabel className="hidden md:inline-flex" /> : t && <YouTubeShowVideo />}
               </motion.div>
               <LikeButton uri={t?.uri} className="hidden sm:inline-flex" />
             </div>
@@ -52,4 +53,11 @@ export function MiniPlayer() {
       </motion.div>
     </div>
   );
+}
+
+/** With YouTube, the video card can be hidden (which pauses); this brings it back. */
+function YouTubeShowVideo() {
+  const hidden = useYtSurface(s => s.hidden);
+  const set = useYtSurface(s => s.setHidden);
+  return <span className="hidden items-center gap-1 text-[11px] text-muted md:inline-flex">YouTube{hidden && <> · <button type="button" className="text-primary hover:underline" onClick={() => set(false)}>Show video</button></>}</span>;
 }

@@ -19,7 +19,7 @@ export function MusicWidget({ widget }: WidgetProps) {
   const p = usePlayer();
   const t = p.state?.track;
   const pal = usePalette(bestImage(t?.album.images, 300));
-  if (!p.connected) return <div className="grid h-full place-items-center"><ConnectSpotify compact /></div>;
+  if (!p.connected && p.provider === 'spotify') return <div className="grid h-full place-items-center"><ConnectSpotify compact /></div>;
   const big = widget.w >= 5;
   return (
     <div className="relative flex h-full items-center gap-4 overflow-hidden rounded-lg">

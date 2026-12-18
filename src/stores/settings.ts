@@ -26,6 +26,8 @@ export interface Settings {
   secondaryAccent: string;
   dynamicColor: 'off' | 'accent' | 'tint';
   onlineLyrics: boolean;
+  musicProvider: 'spotify' | 'youtube';
+  googleClientId: string;
   themePreset: string;
   surfaceOverrides: Partial<Record<SurfaceKey, string>>;
   background: 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid' | 'image';
@@ -69,6 +71,8 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   secondaryAccent: '#729CF5',
   dynamicColor: 'off',
   onlineLyrics: true,
+  musicProvider: 'spotify',
+  googleClientId: '',
   themePreset: 'charcoal',
   surfaceOverrides: {},
   background: 'plain',

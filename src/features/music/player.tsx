@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { create } from 'zustand';
+import { useSettings } from '@/stores/settings';
+import { useYouTubePlayer } from './youtube/player';
 import { sp, qs, SpotifyError } from './spotify/api';
 import { getAccessToken, hasScope, useSpotifyAuth } from './spotify/auth';
 import type { NowPlaying, SpPlayback, SpTrack } from './spotify/types';
@@ -28,7 +30,9 @@ interface SdkPlayer {
 export type SdkStatus = 'idle' | 'loading' | 'ready' | 'unsupported' | 'error';
 export const useExpandedPlayer = create<{ open: boolean; tab: 'queue' | 'lyrics' | 'details'; set: (p: Partial<{ open: boolean; tab: 'queue' | 'lyrics' | 'details' }>) => void }>(set => ({ open: false, tab: 'queue', set: p => set(p) }));
 
-interface PlayerApi {
+export interface QueueItem { id: string; name: string; artist: string; image?: string }
+export interface PlayerApi {
+  provider: 'spotify' | 'youtube';
   connected: boolean;
   state: NowPlaying | null;
   sdkStatus: SdkStatus;
@@ -49,6 +53,11 @@ interface PlayerApi {
   playTracks: (uris: string[], offsetUri?: string) => Promise<void>;
   addToQueue: (uri: string) => Promise<void>;
   refresh: () => void;
+  /** YouTube only: the player's current list and position */
+  queue?: QueueItem[];
+  queueIndex?: number;
+  playAt?: (index: number) => void;
+  playYouTube?: (o: { videoIds?: string[]; listId?: string; index?: number }) => void;
 }
 
 const Ctx = createContext<PlayerApi | null>(null);
@@ -75,8 +84,16 @@ const fromApi = (p: SpPlayback | null, sdkDeviceId: string | null): NowPlaying |
 };
 const idFromUri = (uri: string) => uri.split(':').pop() ?? '';
 
+/** Provides whichever music service is selected. Both hooks stay mounted so switching never reloads the app. */
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const connected = useSpotifyAuth(s => !!s.tokens && !s.expired);
+  const provider = useSettings(s => s.musicProvider);
+  const spotify = useSpotifyPlayer(provider === 'spotify');
+  const youtube = useYouTubePlayer(provider === 'youtube');
+  return <Ctx.Provider value={provider === 'youtube' ? youtube : spotify}>{children}</Ctx.Provider>;
+}
+
+function useSpotifyPlayer(enabled: boolean): PlayerApi {
+  const connected = useSpotifyAuth(s => !!s.tokens && !s.expired) && enabled;
   const qc = useQueryClient();
   const [state, setState] = useState<NowPlaying | null>(null);
   const [loading, setLoading] = useState(false);
@@ -180,7 +197,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const dev = () => (deviceRef.current && !stateRef.current?.device ? { device_id: deviceRef.current } : {});
 
   const api = useMemo<PlayerApi>(() => ({
-    connected, state, sdkStatus, sdkError, sdkDeviceId, loading,
+    provider: 'spotify', connected, state, sdkStatus, sdkError, sdkDeviceId, loading,
     progress: curProgress,
     togglePlay: (): Promise<void> => {
       const s = stateRef.current;
@@ -202,7 +219,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [connected, state, sdkStatus, sdkError, sdkDeviceId, loading, guard, poll, qc]);
 
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return api;
 }
 
 /** Re-render on an interval to animate the progress bar between polls. */

@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
@@ -30,11 +31,6 @@ const SECTIONS = [
 ] as const;
 type Group = 'none' | 'priority' | 'list' | 'due';
 
-function useMediaQuery(q: string) {
-  const [m, setM] = useState(() => matchMedia(q).matches);
-  useEffect(() => { const mq = matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
-  return m;
-}
 
 function filterFor(section: string, t: Task, today: string) {
   switch (section) {

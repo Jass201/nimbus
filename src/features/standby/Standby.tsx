@@ -11,6 +11,7 @@ import { occurrencesBetween } from '@/features/calendar/recurrence';
 import { usePlayer } from '@/features/music/player';
 import { usePalette } from '@/features/music/color';
 import { useTrackLyrics, useActiveLine } from '@/features/music/lrclib';
+import { YouTubeSlot } from '@/features/music/youtube/Surface';
 import { fmtTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 
@@ -207,6 +208,8 @@ function StandbyScreen() {
         </div>
         <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
       </div>
+      {/* YouTube's player has to stay visible while it plays */}
+      {player.provider === 'youtube' && track && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl opacity-90 shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
     </motion.div>
   );
 }

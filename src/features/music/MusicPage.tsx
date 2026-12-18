@@ -13,21 +13,41 @@ import { useSettings } from '@/stores/settings';
 import { usePlayer, useExpandedPlayer } from './player';
 import { usePalette } from './color';
 import { bestImage, useAlbum, useArtist, usePlaylist, usePlaylistItems, usePlaylists, useRecentlyPlayed, useSavedAlbums, useSavedTracks, useSearch, useSpotifyConnected, useSpotifyProfile, useTop } from './spotify/hooks';
-import { Artwork, ConnectSpotify, MediaCard, TrackRow, TransportControls, ProgressBar, LikeButton, DeviceLabel } from './components';
+import { MusicServiceSwitch, Artwork, ConnectSpotify, MediaCard, TrackRow, TransportControls, ProgressBar, LikeButton, DeviceLabel } from './components';
 import type { SpTrack } from './spotify/types';
+import { YouTubeMusicPage, YouTubeMusicNav } from './youtube/YouTubeMusicPage';
+import { YouTubeSlot } from './youtube/Surface';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 
 export default function MusicPage() {
+  const provider = useSettings(s => s.musicProvider);
+  return provider === 'youtube' ? <YouTubeMusic /> : <SpotifyMusic />;
+}
+
+function YouTubeMusic() {
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Music" subtitle="Playing with YouTube" actions={<div className="flex flex-wrap items-center gap-2"><YouTubeMusicNav /><MusicServiceSwitch /></div>} />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0"><YouTubeMusicPage /></div>
+        <NowPlayingCard />
+      </div>
+    </div>
+  );
+}
+
+function SpotifyMusic() {
   const connected = useSpotifyConnected();
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Music" subtitle="Powered by Spotify" actions={connected && (
+      <PageHeader title="Music" subtitle="Powered by Spotify" actions={<div className="flex flex-wrap items-center gap-2">{connected && (
         <nav className="flex gap-1 rounded-lg bg-elevated p-1" aria-label="Music sections">
           {[['/music', 'Home', House], ['/music/search', 'Search', Search], ['/music/library', 'Your Library', Library]].map(([to, label, Icon]) => {
             const I = Icon as typeof House;
             return <NavLink key={to as string} to={to as string} end className={({ isActive }) => cn('relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-text', isActive && 'text-text')}>{({ isActive }) => <>{isActive && <motion.span layoutId="music-tab" className="absolute inset-0 rounded-md bg-card shadow-sm" aria-hidden />}<I className="relative size-3.5" /><span className="relative">{label as string}</span></>}</NavLink>;
           })}
         </nav>
-      )} />
+      )}<MusicServiceSwitch /></div>} />
       {!connected ? <ConnectSpotify /> : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
@@ -56,12 +76,16 @@ function NowPlayingCard() {
   const art = bestImage(t?.album.images, 600);
   const pal = usePalette(art);
   const open = useExpandedPlayer(s => s.set);
+  const wide = useMediaQuery('(min-width: 1280px)');
+  const videoHere = p.provider === 'youtube' && !!t && wide;
   return (
     <motion.aside animate={{ background: `linear-gradient(170deg, ${pal.primary}, ${pal.secondary} 70%, #121216)` }} transition={{ duration: 1.1 }}
       className="sticky top-2 hidden h-fit overflow-hidden rounded-2xl border border-white/5 p-5 text-white xl:block">
+      {videoHere ? <div className="overflow-hidden rounded-xl shadow-xl shadow-black/40"><YouTubeSlot z={40} className="aspect-video w-full min-h-[200px]" /></div> : (
       <button onClick={() => open({ open: true })} className="block w-full overflow-hidden rounded-xl shadow-xl shadow-black/40" aria-label="Open expanded player">
         {art ? <motion.img key={art} initial={{ opacity: 0 }} animate={{ opacity: 1 }} src={art} alt="" className="aspect-square w-full object-cover" /> : <div className="grid aspect-square place-items-center bg-white/10"><Music2 className="size-12 text-white/40" /></div>}
       </button>
+      )}
       <div className="mt-4 flex items-start justify-between gap-2">
         <div className="min-w-0"><p className="truncate text-lg font-semibold">{t?.name ?? 'Nothing playing'}</p><p className="truncate text-sm text-white/70">{t?.artists.map(a => a.name).join(', ') ?? 'Start something from your library'}</p></div>
         <LikeButton uri={t?.uri} className="text-white/80 hover:bg-white/10" />

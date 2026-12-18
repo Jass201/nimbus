@@ -38,7 +38,7 @@ export async function fetchLyrics(t: Track): Promise<LrclibResult | null> {
   const seconds = Math.round(t.durationMs / 1000);
   let found: LrclibResult | null = null;
 
-  const exact = (await call('/get', { track_name: t.name, artist_name: artist, album_name: t.album.name, duration: String(seconds) })) as Raw | null;
+  const exact = (await call('/get', { track_name: t.name, artist_name: artist, ...(t.album.name ? { album_name: t.album.name } : {}), duration: String(seconds) })) as Raw | null;
   if (exact) found = toResult(exact);
   else {
     // fall back to a search and pick the closest match by length, preferring synced lyrics

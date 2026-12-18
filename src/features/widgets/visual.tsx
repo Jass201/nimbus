@@ -175,7 +175,7 @@ export function LyricsWidget() {
   const idx = useActiveLine(ly.parsed?.lines, ly.parsed?.synced);
   const open = () => useExpandedPlayer.getState().set({ open: true, tab: 'lyrics' });
 
-  if (!player.connected) return <Empty icon={Music2} text="Connect Spotify to see lyrics" />;
+  if (!player.connected) return <Empty icon={Music2} text={player.provider === 'spotify' ? 'Connect Spotify to see lyrics' : 'Nothing playing'} />;
   if (!t) return <Empty icon={Music2} text="Nothing playing" />;
   if (ly.loading) return <Empty icon={Mic2} text="Finding lyrics…" />;
   if (!ly.parsed) return <Empty icon={Mic2} text={ly.instrumental ? 'Instrumental' : 'No lyrics for this song'} />;

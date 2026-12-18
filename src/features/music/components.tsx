@@ -19,13 +19,15 @@ export function Artwork({ images, size = 48, className, alt = '', rounded = 'rou
 }
 
 export function LikeButton({ uri, className }: { uri?: string; className?: string }) {
-  const saved = useIsSaved(uri);
+  const spotifyUri = uri?.startsWith('spotify:') ? uri : undefined;
+  const saved = useIsSaved(spotifyUri);
   const toggle = useToggleSaved();
-  if (!uri) return null;
+  if (!spotifyUri) return null;
+  const uriS = spotifyUri;
   return (
     <Tooltip content={saved.data ? 'Remove from Liked Songs' : 'Save to Liked Songs'}>
       <Button variant="subtle" size="icon-sm" className={className} aria-pressed={!!saved.data} aria-label="Like"
-        onClick={() => toggle.mutate({ uri, saved: !!saved.data }, { onError: e => toast.error((e as Error).message) })}>
+        onClick={() => toggle.mutate({ uri: uriS, saved: !!saved.data }, { onError: e => toast.error((e as Error).message) })}>
         <Heart className={cn(saved.data && 'fill-primary text-primary')} />
       </Button>
     </Tooltip>
@@ -87,7 +89,8 @@ const deviceIcon = (type: string) => (/smartphone|phone/i.test(type) ? Smartphon
 export function DevicePicker({ className }: { className?: string }) {
   const p = usePlayer();
   const [open, setOpen] = useState(false);
-  const devices = useDevices(open);
+  const devices = useDevices(open && p.provider === 'spotify');
+  if (p.provider !== 'spotify') return null;
   const active = p.state?.device;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -197,6 +200,22 @@ export function ConnectSpotify({ compact }: { compact?: boolean }) {
           <Button asChild><Link to="/settings/integrations">Set up Spotify</Link></Button>
         </>
       )}
+    </div>
+  );
+}
+
+/** Switch between Spotify and YouTube Music. */
+export function MusicServiceSwitch({ className }: { className?: string }) {
+  const provider = useSettings(s => s.musicProvider);
+  const set = useSettings(s => s.set);
+  return (
+    <div role="radiogroup" aria-label="Music service" className={cn('inline-flex items-center gap-0.5 rounded-lg border border-border bg-elevated p-0.5', className)}>
+      {([['spotify', 'Spotify', '#1ed760'], ['youtube', 'YouTube Music', '#ff0033']] as const).map(([v, label, color]) => (
+        <button key={v} type="button" role="radio" aria-checked={provider === v} onClick={() => set({ musicProvider: v })}
+          className={cn('relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors', provider === v ? 'bg-card text-text shadow-sm' : 'text-muted hover:text-text')}>
+          <span className="size-2 rounded-full" style={{ background: color }} />{label}
+        </button>
+      ))}
     </div>
   );
 }
