@@ -59,6 +59,14 @@ export default function OverviewPage() {
   const onDragEnd = (e: DragEndEvent) => { setDragId(null); if (e.over && e.active.id !== e.over.id) moveWidget(String(e.active.id), String(e.over.id)); };
   const dragged = dash.widgets.find(w => w.id === dragId);
   const look = dash.look ?? {};
+  // switching dashboards slides the grid in from the tab's side
+  const pageTransition = useSettings(s => s.pageTransition);
+  const panorama = pageTransition === 'panorama';
+  const dashIdx = dashboards.findIndex(d => d.id === dash.id);
+  const prevDash = useRef(dashIdx);
+  const dashDirRef = useRef(1);
+  if (prevDash.current !== dashIdx) { dashDirRef.current = dashIdx >= prevDash.current ? 1 : -1; prevDash.current = dashIdx; }
+  const dashDir = dashDirRef.current;
   const ROW = ROWS[look.rowHeight ?? 'normal'];
   const GAP = GAPS[look.spacing ?? 'normal'];
 
@@ -99,9 +107,9 @@ export default function OverviewPage() {
         <DashCtx.Provider value={{ row: ROW, gap: GAP, look }}>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={dash.widgets.map(w => w.id)} strategy={rectSortingStrategy}>
-            <div key={dash.id} className="grid grid-flow-row-dense" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `${ROW}px`, gap: GAP }}>
+            <motion.div key={dash.id} custom={dashDir} initial={panorama ? { x: dashDir * 80, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={{ x: { type: 'spring', stiffness: 240, damping: 30 }, opacity: { duration: 0.3 } }} className="grid grid-flow-row-dense" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `${ROW}px`, gap: GAP }}>
               {dash.widgets.map((w, i) => <SortableWidget key={w.id} widget={w} cols={cols} editing={editing} index={i} />)}
-            </div>
+            </motion.div>
           </SortableContext>
           <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>{dragged ? <div className="h-full rounded-xl border border-primary/60 bg-card/95 shadow-2xl shadow-black/40 ring-4 ring-primary/10" style={{ height: (dragged.minimized ? 1 : dragged.h) * ROW + ((dragged.minimized ? 1 : dragged.h) - 1) * GAP }}><div className="flex items-center gap-2 p-4 text-sm font-medium">{(() => { const I = WIDGETS[dragged.type].icon; return <I className="size-4 text-primary" />; })()}{WIDGETS[dragged.type].title}</div></div> : null}</DragOverlay>
         </DndContext>

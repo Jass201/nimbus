@@ -244,3 +244,12 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 .ds-ambience::after { background: radial-gradient(circle, var(--amb2), transparent 68%); bottom: -32vmax; left: -20vmax; animation: ds-drift-a 36s ease-in-out infinite alternate; }
 :root.light .ds-ambience::before, :root.light .ds-ambience::after { opacity: 0.7; }
 .reduce-motion .ds-ambience::before, .reduce-motion .ds-ambience::after { animation: none; }
+
+/* ---------------- Panorama page transition: inner layers move at different speeds ---------------- */
+@keyframes ds-pan-in { from { transform: translateX(calc(var(--dir, 1) * var(--pan, 40px))); opacity: 0; } to { transform: none; opacity: 1; } }
+.ds-pan > * > * { animation: ds-pan-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.ds-pan > * > *:nth-child(1) { --pan: 24px; }
+.ds-pan > * > *:nth-child(2) { --pan: 60px; animation-delay: 0.03s; }
+.ds-pan > * > *:nth-child(3) { --pan: 96px; animation-delay: 0.06s; }
+.ds-pan > * > *:nth-child(n+4) { --pan: 130px; animation-delay: 0.09s; }
+.reduce-motion .ds-pan > * > * { animation: none; }

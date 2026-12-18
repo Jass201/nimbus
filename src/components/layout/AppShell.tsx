@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSettings } from '@/stores/settings';
 import { cn } from '@/lib/utils';
 import { useEffectiveBackground } from '@/stores/themeOverride';
 import { Sidebar, COLLAPSED_W, EXPANDED_W } from './Sidebar';
+import { Dock, DOCK_SPACE } from './Dock';
+import { usePrefersReducedMotion } from '@/app/useTheme';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { QuickCapture } from './QuickCapture';
@@ -26,8 +28,21 @@ function useIsNarrow(px: number) {
   return n;
 }
 
+const SECTION_ORDER = ['', 'calendar', 'tasks', 'notes', 'music', 'apps', 'settings'];
+const PAGE_VARIANTS = {
+  panorama: {
+    enter: (d: number) => ({ x: d * 96, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (d: number) => ({ x: d * -96, opacity: 0 }),
+  },
+  fade: { enter: { opacity: 0, y: 10 }, center: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } } },
+  none: { enter: { opacity: 1 }, center: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } },
+} as const;
+
 export function AppShell() {
-  const { sidebar, sidebarCollapsed, navLayout, contentWidth } = useSettings();
+  const { sidebar, sidebarCollapsed, navLayout, contentWidth, pageTransition } = useSettings();
+  const outlet = useOutlet();
+  const reduced = usePrefersReducedMotion();
   const background = useEffectiveBackground();
   const mobile = useIsNarrow(767);
   const tablet = useIsNarrow(1100);
@@ -39,6 +54,7 @@ export function AppShell() {
   useBackups();
   useIdleStandby();
   const topNav = navLayout === 'topbar' && !mobile;
+  const dock = navLayout === 'dock';
 
   // In Auto mode a manual toggle holds until the window crosses the breakpoint again.
   const [autoOverride, setAutoOverride] = useState<boolean | null>(null);
@@ -57,8 +73,32 @@ export function AppShell() {
     return () => { removeEventListener('keydown', onKey); removeEventListener('ds:toggle-sidebar', onEvt); };
   }, [toggleSidebar]);
   // let fixed elements (mini player) know how wide the sidebar is
-  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav ? '0px' : `${collapsed ? COLLAPSED_W : EXPANDED_W}px`); }, [mobile, collapsed, topNav]);
+  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav || dock ? '0px' : `${collapsed ? COLLAPSED_W : EXPANDED_W}px`); document.documentElement.style.setProperty('--dock', dock ? `${DOCK_SPACE}px` : '0px'); }, [mobile, collapsed, topNav, dock]);
   useEffect(() => setDrawer(false), [location.pathname]);
+
+  // Panorama: pages slide in from the side you're moving towards (by position in the menu)
+  const section = location.pathname.split('/')[1];
+  const idx = SECTION_ORDER.indexOf(section);
+  const prevIdx = useRef(idx);
+  const dirRef = useRef(1);
+  const navigated = useRef(false); // no slide on the first page you open, only when switching
+  if (prevIdx.current !== idx) { dirRef.current = idx >= prevIdx.current ? 1 : -1; prevIdx.current = idx; navigated.current = true; }
+  const dir = dirRef.current;
+  const mode = reduced ? 'fade' : pageTransition;
+  // the background drifts a little too, slower than the page, for depth
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (mode !== 'panorama') return;
+    const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    document.querySelectorAll<HTMLElement>('.ds-aurora, .ds-ambience').forEach(el => el.animate([{ transform: `translateX(${dir * 40}px) scale(1.05)` }, { transform: 'none' }], { duration: 1100, easing: ease }));
+    const body = document.body;
+    const cs = getComputedStyle(body);
+    if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+      const img = body.classList.contains('has-bg-image');
+      body.animate([{ backgroundPosition: img ? `calc(50% + ${dir * 48}px) 50%` : `${dir * 36}px 0px` }, { backgroundPosition: img ? '50% 50%' : '0px 0px' }], { duration: 1100, easing: ease });
+    }
+  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Alt+1…7 jumps between sections
   useEffect(() => {
@@ -77,7 +117,7 @@ export function AppShell() {
       <MusicAmbience />
       <div className="relative z-[1] flex h-full overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-fg">Skip to content</a>
-        {!mobile && !topNav && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
+        {!mobile && !topNav && !dock && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
         <AnimatePresence>
           {mobile && drawer && (
             <>
@@ -89,14 +129,20 @@ export function AppShell() {
           )}
         </AnimatePresence>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onMenu={() => setDrawer(true)} mobile={mobile} topNav={topNav} />
-          <main id="main" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-32 pt-2 md:px-7" tabIndex={-1}>
-            <motion.div key={location.pathname.split('/')[1]} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={cn('mx-auto flex min-h-full flex-col', contentWidth === 'normal' ? 'max-w-[1200px]' : contentWidth === 'wide' ? 'max-w-[1600px]' : 'max-w-none')}>
-              <Outlet />
-            </motion.div>
+          <Topbar onMenu={() => setDrawer(true)} mobile={mobile} topNav={topNav} brand={dock} />
+          <main id="main" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-2 md:px-7" style={{ paddingBottom: 'calc(8rem + var(--dock, 0px))' }} tabIndex={-1}>
+            <AnimatePresence mode={mode === 'panorama' ? 'popLayout' : 'sync'} initial={false} custom={dir}>
+              <motion.div key={section} custom={dir} variants={PAGE_VARIANTS[mode]} initial="enter" animate="center" exit="exit"
+                transition={mode === 'panorama' ? { x: { type: 'spring', stiffness: 260, damping: 32 }, opacity: { duration: 0.3 } } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className={cn('mx-auto flex w-full min-h-full flex-col', mode === 'panorama' && navigated.current && 'ds-pan', contentWidth === 'normal' ? 'max-w-[1200px]' : contentWidth === 'wide' ? 'max-w-[1600px]' : 'max-w-none')}
+                style={{ '--dir': dir } as React.CSSProperties}>
+                {outlet}
+              </motion.div>
+            </AnimatePresence>
           </main>
         </div>
         <MiniPlayer />
+        {dock && <Dock compact={mobile} />}
         <YouTubeDock />
         <ExpandedPlayer />
         <CommandPalette />

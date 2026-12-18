@@ -45,6 +45,7 @@ export interface Settings {
   sidebar: 'expanded' | 'collapsed' | 'auto';
   sidebarCollapsed: boolean;
   sidebarPeek: boolean;
+  pageTransition: 'panorama' | 'fade' | 'none';
   animations: 'system' | 'full' | 'reduced';
   language: 'en';
   dateFormat: string;
@@ -93,6 +94,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   sidebar: 'expanded',
   sidebarCollapsed: false,
   sidebarPeek: true,
+  pageTransition: 'panorama',
   animations: 'system',
   language: 'en',
   dateFormat: 'EEE, d MMM yyyy',

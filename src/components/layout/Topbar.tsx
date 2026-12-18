@@ -17,7 +17,7 @@ export const openCapture = (kind?: 'task' | 'note' | 'reminder') => window.dispa
  * The bar sizes itself from the space it really has (a container query), not the window width:
  * labels, the full search box and secondary buttons appear and disappear as room allows.
  */
-export function Topbar({ onMenu, mobile, topNav }: { onMenu: () => void; mobile: boolean; topNav?: boolean }) {
+export function Topbar({ onMenu, mobile, topNav, brand }: { onMenu: () => void; mobile: boolean; topNav?: boolean; brand?: boolean }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const theme = useSettings(s => s.theme);
@@ -55,9 +55,12 @@ export function Topbar({ onMenu, mobile, topNav }: { onMenu: () => void; mobile:
             </div>
           </nav>
         ) : (
-          <div className="hidden items-center gap-1 @min-[640px]:flex">
+          <div className="flex items-center gap-1">
+            {brand && <NavLink to="/" aria-label="DAYSPACE home" className="mr-2 flex shrink-0 items-center gap-2"><Logo size={30} /><span className="hidden text-[15px] font-bold tracking-wide @min-[900px]:inline">DAYSPACE</span></NavLink>}
+            <span className="hidden items-center gap-1 @min-[640px]:flex">
             <Tooltip content="Back"><Button variant="subtle" size="icon-sm" onClick={() => navigate(-1)} aria-label="Back"><ChevronLeft /></Button></Tooltip>
             <Tooltip content="Forward"><Button variant="subtle" size="icon-sm" onClick={() => navigate(1)} aria-label="Forward"><ChevronRight /></Button></Tooltip>
+            </span>
           </div>
         )}
 

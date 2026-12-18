@@ -154,7 +154,7 @@ function Appearance() {
       </Section>
 
       <Section title="Interface style" description="A starting point. You can still adjust each option below.">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Interface style">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6" role="radiogroup" aria-label="Interface style">
           {STYLES.map(st => {
             const active = styleActive(st);
             const font = FONTS.find(f => f.id === st.apply.font)!;
@@ -169,6 +169,7 @@ function Appearance() {
                     <div className="flex flex-1 gap-1">
                       {[0, 1].map(i => <div key={i} className="flex-1 bg-card" style={{ borderRadius: r, border: st.apply.cardStyle === 'bordered' ? '1px solid var(--border)' : st.apply.cardStyle === 'outline' ? '1px solid color-mix(in srgb, var(--text) 22%, transparent)' : undefined, background: st.apply.cardStyle === 'outline' ? 'transparent' : undefined, boxShadow: st.apply.cardStyle === 'elevated' ? '0 4px 10px -4px rgb(0 0 0 / .5)' : undefined }} />)}
                     </div>
+                    {st.apply.navLayout === 'dock' && <div className="mx-auto flex h-2.5 w-3/5 items-center justify-center gap-0.5 rounded-full bg-sidebar px-1">{['#8b7cf6', '#ff6b6b', '#4cd38a', '#ffc94d', '#5aa9ff'].map(c => <span key={c} className="size-1.5 rounded-[2px]" style={{ background: c }} />)}</div>}
                   </div>
                 </div>
                 <p className="mt-2 flex items-center justify-between text-[13px] font-semibold" style={{ fontFamily: font.stack }}>{st.name}{active && <Check className="size-3.5 text-primary" />}</p>
@@ -180,7 +181,8 @@ function Appearance() {
       </Section>
 
       <Section title="Layout & type">
-        <Row label="Navigation" hint="Phones always use the menu button."><Segmented value={s.navLayout} onChange={v => s.set({ navLayout: v })} options={[{ value: 'sidebar', label: 'Sidebar' }, { value: 'topbar', label: 'Top bar' }]} /></Row>
+        <Row label="Navigation" hint="Dock is an Apple-style bar at the bottom; it becomes a tab bar on phones."><Segmented value={s.navLayout} onChange={v => s.set({ navLayout: v })} options={[{ value: 'sidebar', label: 'Sidebar' }, { value: 'topbar', label: 'Top bar' }, { value: 'dock', label: 'Dock' }]} /></Row>
+        <Row label="Page transitions" hint="Panorama slides pages sideways in the direction you move, with the background drifting behind."><Segmented value={s.pageTransition} onChange={v => s.set({ pageTransition: v })} options={[{ value: 'panorama', label: 'Panorama' }, { value: 'fade', label: 'Fade' }, { value: 'none', label: 'None' }]} /></Row>
         {s.navLayout === 'sidebar' && <Row label="Sidebar" hint="Auto collapses on narrower windows. Toggle any time with Ctrl/⌘ + B."><Segmented value={s.sidebar} onChange={v => s.set({ sidebar: v, sidebarCollapsed: v === 'collapsed' })} options={[{ value: 'expanded', label: 'Expanded' }, { value: 'collapsed', label: 'Collapsed' }, { value: 'auto', label: 'Auto' }]} /></Row>}
         {s.navLayout === 'sidebar' && <Row label="Open collapsed sidebar on hover" hint="Rest the pointer on the icons to slide it open over the page."><Switch checked={s.sidebarPeek} onCheckedChange={v => s.set({ sidebarPeek: v })} aria-label="Open collapsed sidebar on hover" /></Row>}
         <Row label="Cards"><Segmented value={s.cardStyle} onChange={v => s.set({ cardStyle: v })} options={[{ value: 'bordered', label: 'Bordered' }, { value: 'flat', label: 'Flat' }, { value: 'elevated', label: 'Raised' }, { value: 'outline', label: 'Outline' }]} /></Row>

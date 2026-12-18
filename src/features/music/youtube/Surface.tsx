@@ -32,7 +32,7 @@ export function YouTubeDock() {
     <AnimatePresence>
       {show && (
         <motion.div key="yt-dock" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.96 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-          className="fixed bottom-[92px] right-3 z-[34] w-[min(356px,calc(100vw-24px))] overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-black/40 md:right-4">
+          className="fixed bottom-[calc(92px+var(--dock,0px))] right-3 z-[34] w-[min(356px,calc(100vw-24px))] overflow-hidden rounded-xl border border-border bg-card shadow-2xl shadow-black/40 md:right-4">
           <div className="flex h-8 items-center gap-1 px-2 text-[11px] text-muted">
             <span className="mr-auto truncate">YouTube</span>
             <Tooltip content="Open full player"><Button variant="subtle" size="icon-xs" aria-label="Open full player" onClick={() => useExpandedPlayer.getState().set({ open: true })}><Maximize2 /></Button></Tooltip>

@@ -44,7 +44,7 @@ export type FontId = (typeof FONTS)[number]['id'];
 
 export type CardStyle = 'bordered' | 'flat' | 'elevated' | 'outline';
 export type RadiusStyle = 'sharp' | 'default' | 'round';
-export type NavLayout = 'sidebar' | 'topbar';
+export type NavLayout = 'sidebar' | 'topbar' | 'dock';
 
 /** Interface styles bundle several options; each stays adjustable afterwards. */
 export const STYLES: { id: string; name: string; description: string; apply: { cardStyle: CardStyle; radius: RadiusStyle; font: FontId; navLayout: NavLayout; density: 'comfortable' | 'compact' } }[] = [
@@ -52,5 +52,6 @@ export const STYLES: { id: string; name: string; description: string; apply: { c
   { id: 'minimal', name: 'Minimal', description: 'Top navigation, flat cards', apply: { cardStyle: 'flat', radius: 'default', font: 'manrope', navLayout: 'topbar', density: 'comfortable' } },
   { id: 'soft', name: 'Soft', description: 'Rounded, floating cards', apply: { cardStyle: 'elevated', radius: 'round', font: 'nunito', navLayout: 'sidebar', density: 'comfortable' } },
   { id: 'studio', name: 'Studio', description: 'Sharp, compact, technical', apply: { cardStyle: 'outline', radius: 'sharp', font: 'space', navLayout: 'sidebar', density: 'compact' } },
+  { id: 'cupertino', name: 'Cupertino', description: 'Dock, rounded, floating', apply: { cardStyle: 'elevated', radius: 'round', font: 'system', navLayout: 'dock', density: 'comfortable' } },
   { id: 'editorial', name: 'Editorial', description: 'Serif type, quiet layout', apply: { cardStyle: 'flat', radius: 'sharp', font: 'fraunces', navLayout: 'topbar', density: 'comfortable' } },
 ];
