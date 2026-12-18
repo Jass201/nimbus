@@ -61,6 +61,7 @@ export interface Settings {
   sidebarCollapsed: boolean;
   sidebarPeek: boolean;
   pageTransition: 'panorama' | 'fade' | 'none';
+  showScrollbars: boolean;
   menuIcons: IconTheme;
   dock: DockSettings;
   animations: 'system' | 'full' | 'reduced';
@@ -117,6 +118,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   sidebarCollapsed: false,
   sidebarPeek: true,
   pageTransition: 'panorama',
+  showScrollbars: false,
   menuIcons: 'minimal',
   dock: DOCK_DEFAULTS,
   animations: 'system',

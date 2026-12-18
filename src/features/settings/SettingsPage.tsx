@@ -191,6 +191,7 @@ function Appearance() {
         <Row label="Font"><Select value={s.font} onValueChange={v => s.set({ font: v as typeof s.font })} options={FONTS.map(f => ({ value: f.id, label: <span style={{ fontFamily: f.stack }}>{f.name}</span> }))} ariaLabel="Font" className="w-44" /></Row>
         <Row label="Content width"><Segmented value={s.contentWidth} onChange={v => s.set({ contentWidth: v })} options={[{ value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }, { value: 'full', label: 'Full' }]} /></Row>
         <Row label="Interface density"><Segmented value={s.density} onChange={v => s.set({ density: v })} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} /></Row>
+        <Row label="Scroll bars" hint="Hidden by default. Scrolling still works with the wheel, trackpad, touch and keyboard."><Switch checked={s.showScrollbars} onCheckedChange={v => s.set({ showScrollbars: v })} aria-label="Show scroll bars" /></Row>
         <Row label="Animations"><Segmented value={s.animations} onChange={v => s.set({ animations: v })} options={[{ value: 'system', label: 'System' }, { value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }]} /></Row>
       </Section>
 

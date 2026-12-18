@@ -253,3 +253,9 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 .ds-pan > * > *:nth-child(3) { --pan: 96px; animation-delay: 0.06s; }
 .ds-pan > * > *:nth-child(n+4) { --pan: 130px; animation-delay: 0.09s; }
 .reduce-motion .ds-pan > * > * { animation: none; }
+
+/* ---------------- Scroll bars: hidden unless turned on (scrolling still works) ---------------- */
+:root:not(.show-scrollbars) * { scrollbar-width: none; }
+:root:not(.show-scrollbars) *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+:root:not(.show-scrollbars) { scrollbar-width: none; }
+:root:not(.show-scrollbars)::-webkit-scrollbar { display: none; }

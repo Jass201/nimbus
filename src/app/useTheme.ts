@@ -61,6 +61,7 @@ export function useThemeEffect() {
   }, [s.cardStyle, s.radius, s.font, s.bgDim]);
 
   useEffect(() => { document.documentElement.classList.toggle('compact', s.density === 'compact'); }, [s.density]);
+  useEffect(() => { document.documentElement.classList.toggle('show-scrollbars', s.showScrollbars); }, [s.showScrollbars]);
 
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
