@@ -1,3 +1,5 @@
+import { startStandby } from '@/features/standby/Standby';
+import { MonitorPause, Palette } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
@@ -94,6 +96,8 @@ export function CommandPalette() {
                   <Command.Item className={itemCls} onSelect={() => run(() => player.next())}><SkipForward /> Next track</Command.Item>
                 </>}
                 <Command.Item className={itemCls} onSelect={() => run(() => openCapture())}><Zap /> Quick capture</Command.Item>
+                <Command.Item className={itemCls} value="standby screensaver clock" onSelect={() => run(() => setTimeout(startStandby, 150))}><MonitorPause /> Start standby</Command.Item>
+                <Command.Item className={itemCls} value="change theme appearance" onSelect={() => run(() => navigate('/settings/appearance'))}><Palette /> Change theme</Command.Item>
               </Command.Group>
 
               <Command.Group heading="Bookmarks" className={groupCls}>

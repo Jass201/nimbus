@@ -1,13 +1,36 @@
 import { createPersisted } from './persist';
+import type { CardStyle, RadiusStyle, NavLayout, FontId, SurfaceKey } from '@/app/themes';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
+export interface StandbySettings {
+  enabled: boolean;
+  idleMinutes: number;
+  clock: 'digital' | 'analog' | 'minimal';
+  showSeconds: boolean;
+  showDate: boolean;
+  showWeather: boolean;
+  showEvents: boolean;
+  showMusic: boolean;
+  background: 'theme' | 'black' | 'aurora' | 'artwork';
+  brightness: number;
+  keepAwake: boolean;
+}
 export interface Settings {
   profileName: string;
   profileEmoji: string;
   theme: ThemeMode;
   accent: string;
   secondaryAccent: string;
-  background: 'plain' | 'gradient' | 'image';
+  themePreset: string;
+  surfaceOverrides: Partial<Record<SurfaceKey, string>>;
+  background: 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid' | 'image';
+  bgDim: number;
+  cardStyle: CardStyle;
+  radius: RadiusStyle;
+  font: FontId;
+  navLayout: NavLayout;
+  contentWidth: 'normal' | 'wide' | 'full';
+  standby: StandbySettings;
   density: 'comfortable' | 'compact';
   sidebar: 'expanded' | 'collapsed' | 'auto';
   sidebarCollapsed: boolean;
@@ -35,7 +58,16 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   theme: 'dark',
   accent: '#9585F5',
   secondaryAccent: '#729CF5',
+  themePreset: 'charcoal',
+  surfaceOverrides: {},
   background: 'plain',
+  bgDim: 30,
+  cardStyle: 'bordered',
+  radius: 'default',
+  font: 'inter',
+  navLayout: 'sidebar',
+  contentWidth: 'wide',
+  standby: { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, background: 'theme', brightness: 100, keepAwake: false },
   density: 'comfortable',
   sidebar: 'expanded',
   sidebarCollapsed: false,
@@ -61,4 +93,4 @@ export const useSettings = createPersisted<Settings>('settings', set => ({
   reset: () => set({ ...defaults }),
 }));
 
-export const ACCENTS = ['#9585F5', '#729CF5', '#5EC4D6', '#75C99A', '#E8B66D', '#E88E6D', '#E87979', '#E079C4'];
+export const ACCENTS = ['#9585F5', '#729CF5', '#6C9EF8', '#5EC4D6', '#4FC3C7', '#75C99A', '#B8D46A', '#E8B66D', '#E0A872', '#E88E6D', '#E87979', '#E58FB0', '#E079C4', '#C49BE8', '#D4D4D8'];

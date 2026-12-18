@@ -28,7 +28,7 @@ export default function AppsPage() {
         <PageHeader title="Applications" subtitle="Everyday utilities, all working together." />
         <div className="ds-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {APPS.map(a => (
-            <Link key={a.id} to={`/apps/${a.id}`} className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--primary)_45%,transparent)] hover:shadow-lg hover:shadow-black/10">
+            <Link key={a.id} to={`/apps/${a.id}`} className="ds-card group flex flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--primary)_45%,transparent)] hover:shadow-lg hover:shadow-black/10">
               <span className="grid size-11 place-items-center rounded-xl transition-transform group-hover:scale-105" style={{ background: `color-mix(in srgb, ${a.color} 18%, transparent)`, color: a.color }}><a.icon className="size-5" /></span>
               <span><span className="block text-sm font-semibold">{a.name}</span><span className="block text-xs text-muted">{a.description}</span></span>
             </Link>

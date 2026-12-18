@@ -134,7 +134,7 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
   const nudge = (dw: number, dh: number) => updateWidget(widget.id, { w: clamp(widget.w + dw, def.min.w, def.max.w), h: clamp(widget.h + dh, def.min.h, def.max.h) });
 
   return (
-    <section ref={frameRef} aria-label={def.title} className={cn('group relative flex h-full flex-col rounded-xl border bg-card transition-[border-color,box-shadow] duration-300 hover:shadow-lg hover:shadow-black/10', chromeless ? 'border-transparent bg-transparent' : 'border-border', editing && 'border-dashed border-primary/40 ring-1 ring-primary/10')}>
+    <section ref={frameRef} aria-label={def.title} className={cn('group relative flex h-full flex-col rounded-xl border bg-card transition-[border-color,box-shadow] duration-300 hover:shadow-lg hover:shadow-black/10', chromeless ? 'border-transparent bg-transparent' : 'ds-card border-border', editing && 'border-dashed border-primary/40 ring-1 ring-primary/10')}>
       {!chromeless ? (
         <header className="flex h-12 shrink-0 items-center gap-1.5 px-4">
           <span className={cn('absolute left-1 top-3.5 transition-opacity', editing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100')}>{handle}</span>

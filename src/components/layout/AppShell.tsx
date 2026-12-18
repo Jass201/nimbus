@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSettings } from '@/stores/settings';
+import { cn } from '@/lib/utils';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
@@ -13,6 +14,7 @@ import { useScheduler } from '@/features/notifications/useScheduler';
 import { useSyncEngine } from '@/services/sync';
 import { useBackups } from '@/services/backup';
 import { NAV } from './nav';
+import { Standby, useIdleStandby } from '@/features/standby/Standby';
 
 function useIsNarrow(px: number) {
   const [n, setN] = useState(() => matchMedia(`(max-width:${px}px)`).matches);
@@ -21,7 +23,7 @@ function useIsNarrow(px: number) {
 }
 
 export function AppShell() {
-  const { sidebar, sidebarCollapsed } = useSettings();
+  const { sidebar, sidebarCollapsed, navLayout, contentWidth, background } = useSettings();
   const mobile = useIsNarrow(767);
   const tablet = useIsNarrow(1100);
   const [drawer, setDrawer] = useState(false);
@@ -30,10 +32,12 @@ export function AppShell() {
   useScheduler();
   useSyncEngine();
   useBackups();
+  useIdleStandby();
+  const topNav = navLayout === 'topbar' && !mobile;
 
   const collapsed = sidebar === 'collapsed' ? true : sidebar === 'auto' ? tablet : sidebarCollapsed;
   // let fixed elements (mini player) know how wide the sidebar is
-  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile ? '0px' : collapsed ? '68px' : '232px'); }, [mobile, collapsed]);
+  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav ? '0px' : collapsed ? '68px' : '232px'); }, [mobile, collapsed, topNav]);
   useEffect(() => setDrawer(false), [location.pathname]);
 
   // Alt+1…7 jumps between sections
@@ -49,9 +53,10 @@ export function AppShell() {
 
   return (
     <PlayerProvider>
+      {background === 'aurora' && <div aria-hidden className="ds-aurora pointer-events-none fixed inset-0" />}
       <div className="relative z-[1] flex h-full overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-fg">Skip to content</a>
-        {!mobile && <Sidebar collapsed={collapsed} />}
+        {!mobile && !topNav && <Sidebar collapsed={collapsed} />}
         <AnimatePresence>
           {mobile && drawer && (
             <>
@@ -63,9 +68,9 @@ export function AppShell() {
           )}
         </AnimatePresence>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onMenu={() => setDrawer(true)} mobile={mobile} />
+          <Topbar onMenu={() => setDrawer(true)} mobile={mobile} topNav={topNav} />
           <main id="main" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-32 pt-2 md:px-7" tabIndex={-1}>
-            <motion.div key={location.pathname.split('/')[1]} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="mx-auto h-full max-w-[1600px]">
+            <motion.div key={location.pathname.split('/')[1]} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={cn('mx-auto flex min-h-full flex-col', contentWidth === 'normal' ? 'max-w-[1200px]' : contentWidth === 'wide' ? 'max-w-[1600px]' : 'max-w-none')}>
               <Outlet />
             </motion.div>
           </main>
@@ -74,6 +79,7 @@ export function AppShell() {
         <ExpandedPlayer />
         <CommandPalette />
         <QuickCapture />
+        <Standby />
       </div>
     </PlayerProvider>
   );

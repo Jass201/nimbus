@@ -104,7 +104,7 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="flex h-full min-h-[600px] flex-col gap-4 lg:flex-row">
+    <div className="flex min-h-[600px] flex-1 flex-col gap-4 lg:flex-row">
       {/* sections */}
       <aside className="shrink-0 lg:w-56">
         <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible" aria-label="Task sections">

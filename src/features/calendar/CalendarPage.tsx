@@ -123,7 +123,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="flex h-full min-h-[640px] flex-col gap-4 lg:flex-row">
+    <div className="flex min-h-[640px] flex-1 flex-col gap-4 lg:flex-row">
       <aside className="flex shrink-0 flex-col gap-4 lg:w-64">
         <Button onClick={() => { const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); setDialog({ draft: { start: s, end: new Date(s.getTime() + 3600e3), allDay: false } }); }}><Plus /> New event</Button>
         <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search events" className="pl-9" aria-label="Search events" /></div>

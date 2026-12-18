@@ -3,12 +3,14 @@ import { NavLink, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
 import { set as idbSet, del as idbDel } from 'idb-keyval';
-import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save } from 'lucide-react';
+import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3 } from 'lucide-react';
+import { THEMES, STYLES, FONTS, themeById } from '@/app/themes';
+import { startStandby } from '@/features/standby/Standby';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
-import { Card, Select, Switch, Segmented, Badge, Spinner } from '@/components/ui/misc';
+import { Card, Select, Switch, Segmented, Badge, Spinner, Slider } from '@/components/ui/misc';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { useSettings, ACCENTS } from '@/stores/settings';
 import { useDashboards } from '@/stores/dashboards';
@@ -26,6 +28,7 @@ const SECTIONS = [
   { id: 'general', label: 'General', icon: User },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'standby', label: 'Standby', icon: MonitorPause },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'integrations', label: 'Integrations', icon: Plug },
   { id: 'account', label: 'Account & sync', icon: Cloud },
@@ -46,6 +49,7 @@ export default function SettingsPage() {
           {section === 'general' && <General />}
           {section === 'appearance' && <Appearance />}
           {section === 'dashboard' && <DashboardSettings />}
+          {section === 'standby' && <StandbySettings />}
           {section === 'notifications' && <Notifications />}
           {section === 'integrations' && <Integrations />}
           {section === 'account' && <Account />}
@@ -92,27 +96,155 @@ function General() {
 function Appearance() {
   const s = useSettings();
   const imgRef = useRef<HTMLInputElement>(null);
+  const light = s.theme === 'light' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+  const preset = themeById(s.themePreset);
+  const effective = { ...preset[light ? 'light' : 'dark'], ...s.surfaceOverrides };
+  const styleActive = (st: (typeof STYLES)[number]) => Object.entries(st.apply).every(([k, v]) => (s as unknown as Record<string, unknown>)[k] === v);
+  const bgOptions: { value: typeof s.background; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { value: 'plain', label: 'Plain', icon: Square },
+    { value: 'gradient', label: 'Gradient', icon: Sunrise },
+    { value: 'aurora', label: 'Aurora', icon: Waves },
+    { value: 'dots', label: 'Dots', icon: Grip },
+    { value: 'grid', label: 'Grid', icon: Grid3x3 },
+    { value: 'image', label: 'Image', icon: ImageIcon },
+  ];
   return (
     <>
-      <Section title="Theme">
+      <Section title="Theme" description="Each theme has a dark and a light version.">
         <Row label="Mode"><Segmented value={s.theme} onChange={v => s.set({ theme: v })} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'System' }]} /></Row>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Theme">
+          {THEMES.map(th => {
+            const sf = th[light ? 'light' : 'dark'];
+            const active = th.id === s.themePreset;
+            return (
+              <button key={th.id} type="button" role="radio" aria-checked={active} onClick={() => s.set({ themePreset: th.id, accent: th.accent, secondaryAccent: th.secondary, surfaceOverrides: {} })}
+                className={cn('group rounded-xl border p-1.5 text-left transition-[border-color,transform] duration-200 hover:-translate-y-0.5', active ? 'border-primary ring-2 ring-primary/25' : 'border-border hover:border-muted/60')}>
+                <div className="flex h-16 overflow-hidden rounded-lg" style={{ background: sf.bg }}>
+                  <div className="w-4 border-r" style={{ background: sf.sidebar, borderColor: sf.border }} />
+                  <div className="flex flex-1 flex-col gap-1 p-1.5">
+                    <div className="flex flex-1 items-start gap-1 rounded-md border p-1" style={{ background: sf.card, borderColor: sf.border }}>
+                      <span className="size-1.5 rounded-full" style={{ background: th.accent }} />
+                      <span className="mt-0.5 h-0.5 w-8 rounded-full" style={{ background: sf.muted }} />
+                    </div>
+                    <div className="flex gap-1"><span className="h-2 flex-1 rounded-sm" style={{ background: th.accent }} /><span className="h-2 flex-1 rounded-sm" style={{ background: th.secondary, opacity: 0.8 }} /></div>
+                  </div>
+                </div>
+                <p className="flex items-center justify-between px-1 pt-1.5 text-xs font-medium">{th.name}{active && <Check className="size-3.5 text-primary" />}</p>
+              </button>
+            );
+          })}
+        </div>
         <Row label="Accent colour">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {ACCENTS.map(c => <button key={c} onClick={() => s.set({ accent: c })} className={cn('size-7 rounded-full', s.accent.toLowerCase() === c.toLowerCase() && 'ring-2 ring-text ring-offset-2 ring-offset-card')} style={{ background: c }} aria-label={`Accent ${c}`} />)}
-            <input type="color" value={s.accent} onChange={e => s.set({ accent: e.target.value })} className="size-7 cursor-pointer rounded-full border-0 bg-transparent" aria-label="Custom accent colour" />
+          <div className="flex max-w-[22rem] flex-wrap items-center justify-end gap-1.5">
+            {ACCENTS.map(c => <button key={c} type="button" onClick={() => s.set({ accent: c })} className={cn('size-6 rounded-full transition-transform hover:scale-110', s.accent.toLowerCase() === c.toLowerCase() && 'ring-2 ring-text ring-offset-2 ring-offset-card')} style={{ background: c }} aria-label={`Accent ${c}`} />)}
+            <input type="color" value={s.accent} onChange={e => s.set({ accent: e.target.value })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent" aria-label="Custom accent colour" />
           </div>
         </Row>
         <Row label="Secondary accent"><input type="color" value={s.secondaryAccent} onChange={e => s.set({ secondaryAccent: e.target.value })} className="h-8 w-12 cursor-pointer rounded-md border border-border bg-elevated" aria-label="Secondary accent" /></Row>
       </Section>
+
+      <Section title="Interface style" description="A starting point. You can still adjust each option below.">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label="Interface style">
+          {STYLES.map(st => {
+            const active = styleActive(st);
+            const font = FONTS.find(f => f.id === st.apply.font)!;
+            const r = st.apply.radius === 'sharp' ? 3 : st.apply.radius === 'round' ? 9 : 6;
+            return (
+              <button key={st.id} type="button" role="radio" aria-checked={active} onClick={() => s.set(st.apply)}
+                className={cn('rounded-xl border p-2 text-left transition-[border-color,transform] duration-200 hover:-translate-y-0.5', active ? 'border-primary ring-2 ring-primary/25' : 'border-border hover:border-muted/60')}>
+                <div className="flex h-14 gap-1 rounded-lg bg-bg p-1.5">
+                  {st.apply.navLayout === 'sidebar' && <div className="w-3 bg-sidebar" style={{ borderRadius: r / 2 }} />}
+                  <div className="flex flex-1 flex-col gap-1">
+                    {st.apply.navLayout === 'topbar' && <div className="h-2 bg-sidebar" style={{ borderRadius: r / 2 }} />}
+                    <div className="flex flex-1 gap-1">
+                      {[0, 1].map(i => <div key={i} className="flex-1 bg-card" style={{ borderRadius: r, border: st.apply.cardStyle === 'bordered' ? '1px solid var(--border)' : st.apply.cardStyle === 'outline' ? '1px solid color-mix(in srgb, var(--text) 22%, transparent)' : undefined, background: st.apply.cardStyle === 'outline' ? 'transparent' : undefined, boxShadow: st.apply.cardStyle === 'elevated' ? '0 4px 10px -4px rgb(0 0 0 / .5)' : undefined }} />)}
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 flex items-center justify-between text-[13px] font-semibold" style={{ fontFamily: font.stack }}>{st.name}{active && <Check className="size-3.5 text-primary" />}</p>
+                <p className="text-[11px] leading-snug text-muted">{st.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section title="Layout & type">
+        <Row label="Navigation" hint="Phones always use the menu button."><Segmented value={s.navLayout} onChange={v => s.set({ navLayout: v })} options={[{ value: 'sidebar', label: 'Sidebar' }, { value: 'topbar', label: 'Top bar' }]} /></Row>
+        {s.navLayout === 'sidebar' && <Row label="Sidebar" hint="Auto collapses on smaller screens."><Segmented value={s.sidebar} onChange={v => s.set({ sidebar: v })} options={[{ value: 'expanded', label: 'Expanded' }, { value: 'collapsed', label: 'Collapsed' }, { value: 'auto', label: 'Auto' }]} /></Row>}
+        <Row label="Cards"><Segmented value={s.cardStyle} onChange={v => s.set({ cardStyle: v })} options={[{ value: 'bordered', label: 'Bordered' }, { value: 'flat', label: 'Flat' }, { value: 'elevated', label: 'Raised' }, { value: 'outline', label: 'Outline' }]} /></Row>
+        <Row label="Corners"><Segmented value={s.radius} onChange={v => s.set({ radius: v })} options={[{ value: 'sharp', label: 'Sharp' }, { value: 'default', label: 'Default' }, { value: 'round', label: 'Round' }]} /></Row>
+        <Row label="Font"><Select value={s.font} onValueChange={v => s.set({ font: v as typeof s.font })} options={FONTS.map(f => ({ value: f.id, label: <span style={{ fontFamily: f.stack }}>{f.name}</span> }))} ariaLabel="Font" className="w-44" /></Row>
+        <Row label="Content width"><Segmented value={s.contentWidth} onChange={v => s.set({ contentWidth: v })} options={[{ value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }, { value: 'full', label: 'Full' }]} /></Row>
+        <Row label="Interface density"><Segmented value={s.density} onChange={v => s.set({ density: v })} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} /></Row>
+        <Row label="Animations"><Segmented value={s.animations} onChange={v => s.set({ animations: v })} options={[{ value: 'system', label: 'System' }, { value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }]} /></Row>
+      </Section>
+
       <Section title="Background">
-        <Row label="Style"><Segmented value={s.background} onChange={v => { if (v === 'image') imgRef.current?.click(); else s.set({ background: v }); }} options={[{ value: 'plain', label: 'Plain' }, { value: 'gradient', label: 'Soft gradient' }, { value: 'image', label: 'Image' }]} /></Row>
-        {s.background === 'image' && <Row label="Background image" hint="Stored on this device only."><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => imgRef.current?.click()}><ImageIcon /> Change</Button><Button size="sm" variant="ghost" onClick={async () => { await idbDel('background-image'); s.set({ background: 'plain' }); }}>Remove</Button></div></Row>}
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="radiogroup" aria-label="Background style">
+          {bgOptions.map(o => (
+            <button key={o.value} type="button" role="radio" aria-checked={s.background === o.value}
+              onClick={() => { if (o.value === 'image') imgRef.current?.click(); else s.set({ background: o.value }); }}
+              className={cn('flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs transition-colors', s.background === o.value ? 'border-primary bg-primary/10 text-text' : 'border-border text-muted hover:text-text')}>
+              <o.icon className="size-4" />{o.label}
+            </button>
+          ))}
+        </div>
+        {s.background === 'aurora' && <p className="text-xs text-muted">Slowly moving colour, based on your accents. Stays still when animations are reduced.</p>}
+        {s.background === 'image' && (
+          <>
+            <Row label="Background image" hint="Stored on this device only."><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => imgRef.current?.click()}><ImageIcon /> Change</Button><Button size="sm" variant="ghost" onClick={async () => { await idbDel('background-image'); s.set({ background: 'plain' }); }}>Remove</Button></div></Row>
+            <Row label="Dim image" hint={`${s.bgDim}%`}><Slider value={[s.bgDim]} min={0} max={85} step={5} onValueChange={([v]) => s.set({ bgDim: v })} className="w-44" aria-label="Dim background image" /></Row>
+          </>
+        )}
         <input ref={imgRef} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 12e6) { toast.error('Please choose an image under 12 MB'); return; } await idbSet('background-image', f); s.set({ background: 'plain' }); setTimeout(() => s.set({ background: 'image' }), 0); e.target.value = ''; }} />
       </Section>
-      <Section title="Layout & motion">
-        <Row label="Interface density"><Segmented value={s.density} onChange={v => s.set({ density: v })} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} /></Row>
-        <Row label="Sidebar" hint="Auto collapses on smaller screens."><Segmented value={s.sidebar} onChange={v => s.set({ sidebar: v })} options={[{ value: 'expanded', label: 'Expanded' }, { value: 'collapsed', label: 'Collapsed' }, { value: 'auto', label: 'Auto' }]} /></Row>
-        <Row label="Animations"><Segmented value={s.animations} onChange={v => s.set({ animations: v })} options={[{ value: 'system', label: 'System' }, { value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }]} /></Row>
+
+      <Section title="Custom colours" description={`Fine-tune the ${preset.name} theme (${light ? 'light' : 'dark'} version).`}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([['bg', 'Background'], ['sidebar', 'Sidebar'], ['card', 'Cards'], ['elevated', 'Raised surfaces'], ['border', 'Borders'], ['text', 'Text'], ['muted', 'Secondary text']] as const).map(([k, label]) => (
+            <label key={k} className="flex items-center gap-2.5 text-[13px]">
+              <input type="color" value={effective[k]} onChange={e => s.set({ surfaceOverrides: { ...s.surfaceOverrides, [k]: e.target.value } })} className="h-8 w-10 shrink-0 cursor-pointer rounded-md border border-border bg-elevated" />
+              <span className="min-w-0"><span className="block truncate">{label}</span>{s.surfaceOverrides[k] && <span className="text-[11px] text-primary">Custom</span>}</span>
+            </label>
+          ))}
+        </div>
+        {Object.keys(s.surfaceOverrides).length > 0 && <div><Button size="sm" variant="ghost" onClick={() => s.set({ surfaceOverrides: {} })}><RotateCcw /> Reset to theme colours</Button></div>}
+      </Section>
+    </>
+  );
+}
+
+function StandbySettings() {
+  const s = useSettings();
+  const sb = s.standby;
+  const set = (patch: Partial<typeof sb>) => s.set({ standby: { ...sb, ...patch } });
+  const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  return (
+    <>
+      <Section title="Standby" description="A calm full-screen clock that appears when you step away. Move the mouse or press any key to return.">
+        <Row label="Start automatically" hint="Only while this tab is visible."><Switch checked={sb.enabled} onCheckedChange={v => set({ enabled: v })} aria-label="Start standby automatically" /></Row>
+        <Row label="Start after">
+          <Select value={String(sb.idleMinutes)} onValueChange={v => set({ idleMinutes: Number(v) })} ariaLabel="Idle time before standby" className="w-40"
+            options={[1, 2, 3, 5, 10, 15, 30, 60].map(m => ({ value: String(m), label: m === 60 ? '1 hour' : `${m} minute${m > 1 ? 's' : ''}` }))} />
+        </Row>
+        <div><Button size="sm" variant="secondary" onClick={() => setTimeout(startStandby, 50)}><MonitorPause /> Preview standby</Button></div>
+      </Section>
+      <Section title="Look">
+        <Row label="Clock"><Segmented value={sb.clock} onChange={v => set({ clock: v })} options={[{ value: 'digital', label: 'Digital' }, { value: 'analog', label: 'Analog' }, { value: 'minimal', label: 'Minimal' }]} /></Row>
+        <Row label="Show seconds"><Switch checked={sb.showSeconds} onCheckedChange={v => set({ showSeconds: v })} aria-label="Show seconds" /></Row>
+        <Row label="Background"><Segmented value={sb.background} onChange={v => set({ background: v })} options={[{ value: 'theme', label: 'Theme' }, { value: 'black', label: 'Black' }, { value: 'aurora', label: 'Aurora' }, { value: 'artwork', label: 'Album colours' }]} /></Row>
+        <Row label="Brightness" hint={`${sb.brightness}%`}><Slider value={[sb.brightness]} min={20} max={100} step={5} onValueChange={([v]) => set({ brightness: v })} className="w-44" aria-label="Standby brightness" /></Row>
+      </Section>
+      <Section title="Information">
+        <Row label="Date"><Switch checked={sb.showDate} onCheckedChange={v => set({ showDate: v })} aria-label="Show date" /></Row>
+        <Row label="Weather" hint={s.weatherLocation ? undefined : 'Set a location in the Weather app first.'}><Switch checked={sb.showWeather} onCheckedChange={v => set({ showWeather: v })} aria-label="Show weather" /></Row>
+        <Row label="Next event"><Switch checked={sb.showEvents} onCheckedChange={v => set({ showEvents: v })} aria-label="Show next event" /></Row>
+        <Row label="Now playing" hint="When Spotify is connected."><Switch checked={sb.showMusic} onCheckedChange={v => set({ showMusic: v })} aria-label="Show now playing" /></Row>
+      </Section>
+      <Section title="Screen">
+        <Row label="Keep screen awake" hint={wakeSupported ? 'Stops the display from sleeping while standby is showing.' : 'Not supported in this browser.'}><Switch checked={sb.keepAwake && wakeSupported} disabled={!wakeSupported} onCheckedChange={v => set({ keepAwake: v })} aria-label="Keep screen awake" /></Row>
+        <p className="text-xs text-muted">The content shifts slightly every minute to protect the screen from burn-in.</p>
       </Section>
     </>
   );

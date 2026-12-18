@@ -186,7 +186,7 @@ export function ConnectSpotify({ compact }: { compact?: boolean }) {
       : <Button size="sm" variant="secondary" asChild><Link to="/settings/integrations"><Plug /> Set up Spotify</Link></Button>;
   }
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-6 py-12 text-center">
+    <div className="ds-card flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-6 py-12 text-center">
       <div className="grid size-12 place-items-center rounded-2xl bg-[#1DB954]/15 text-[#1DB954]"><Music2 className="size-6" /></div>
       <h2 className="text-lg font-semibold">{expired ? 'Reconnect Spotify' : 'Connect your Spotify account'}</h2>
       <p className="max-w-md text-sm text-muted">Browse your playlists, see what's playing on any device, control playback and, with Premium, play music right in this browser.</p>

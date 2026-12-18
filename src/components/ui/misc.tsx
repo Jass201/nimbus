@@ -111,7 +111,7 @@ export function Select({ value, onValueChange, options, placeholder, className, 
 
 /* Card */
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border border-border bg-card', className)} {...p} />;
+  return <div className={cn('ds-card rounded-xl border border-border bg-card', className)} {...p} />;
 }
 
 export function Badge({ className, color, ...p }: React.HTMLAttributes<HTMLSpanElement> & { color?: string }) {

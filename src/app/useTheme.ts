@@ -2,6 +2,15 @@ import { useEffect } from 'react';
 import { useSettings } from '@/stores/settings';
 import { get as idbGet } from 'idb-keyval';
 import { readableOn } from '@/lib/utils';
+import { themeById, FONTS, type SurfaceKey } from './themes';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/jetbrains-mono';
+
+const SURFACE_VARS: SurfaceKey[] = ['bg', 'sidebar', 'card', 'elevated', 'border', 'text', 'muted'];
 
 /** Applies theme, accent, density, background and motion preferences to <html>/<body>. */
 export function useThemeEffect() {
@@ -13,12 +22,23 @@ export function useThemeEffect() {
       const light = s.theme === 'light' || (s.theme === 'system' && mq.matches);
       root.classList.toggle('light', light);
       root.classList.toggle('dark', !light);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f4f4f7' : '#17181D');
+      const surface = { ...themeById(s.themePreset)[light ? 'light' : 'dark'], ...s.surfaceOverrides };
+      for (const k of SURFACE_VARS) root.style.setProperty(`--${k}`, surface[k]);
+      root.style.setProperty('--hover', light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.045)');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface.bg);
     };
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [s.theme]);
+  }, [s.theme, s.themePreset, s.surfaceOverrides]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('cards-bordered', 'cards-flat', 'cards-elevated', 'cards-outline', 'radius-sharp', 'radius-default', 'radius-round');
+    root.classList.add(`cards-${s.cardStyle}`, `radius-${s.radius}`);
+    root.style.setProperty('--app-font', (FONTS.find(f => f.id === s.font) ?? FONTS[0]).stack);
+    root.style.setProperty('--bg-dim', `${s.bgDim}%`);
+  }, [s.cardStyle, s.radius, s.font, s.bgDim]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -38,9 +58,9 @@ export function useThemeEffect() {
 
   useEffect(() => {
     const body = document.body;
-    body.classList.remove('has-bg-image', 'bg-gradient');
+    body.classList.remove('has-bg-image', 'bg-gradient', 'bg-dots', 'bg-grid');
     let url: string | null = null;
-    if (s.background === 'gradient') body.classList.add('bg-gradient');
+    if (s.background === 'gradient' || s.background === 'dots' || s.background === 'grid') body.classList.add(`bg-${s.background}`);
     if (s.background === 'image') {
       idbGet<Blob>('background-image').then(blob => {
         if (!blob) return;
