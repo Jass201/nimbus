@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------
+   DAYSPACE design tokens
+   Colours are CSS variables so theme (dark/light) and accent can
+   change at runtime. Tailwind utilities map onto them via @theme.
+---------------------------------------------------------------- */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #17181d;
+  --sidebar: #1d1e24;
+  --card: #23252c;
+  --elevated: #292b33;
+  --border: #353740;
+  --primary: #9585f5;
+  --primary-fg: #ffffff;
+  --secondary: #729cf5;
+  --success: #75c99a;
+  --warning: #e8b66d;
+  --danger: #e87979;
+  --text: #f1f1f5;
+  --muted: #9295a3;
+  --hover: rgba(255, 255, 255, 0.045);
+  --ring: color-mix(in srgb, var(--primary) 55%, transparent);
+  --radius: 14px;
+  --density: 1;
+  color-scheme: dark;
+}
+
+:root.light {
+  --bg: #f4f4f7;
+  --sidebar: #ececf1;
+  --card: #ffffff;
+  --elevated: #f7f7fa;
+  --border: #dfe0e6;
+  --text: #1b1c22;
+  --muted: #6b6e7b;
+  --hover: rgba(0, 0, 0, 0.04);
+  color-scheme: light;
+}
+
+:root.compact { --density: 0.86; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-elevated: var(--elevated);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-secondary: var(--secondary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-hover: var(--hover);
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+@layer base {
+  *, ::before, ::after { border-color: var(--border); }
+}
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: calc(14px * var(--density));
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+body.has-bg-image { background: var(--bg) var(--app-bg-image) center / cover fixed no-repeat; }
+body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 78%, transparent); pointer-events: none; z-index: 0; }
+body.bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%), radial-gradient(900px 700px at -10% 110%, color-mix(in srgb, var(--secondary) 10%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
+
+::selection { background: color-mix(in srgb, var(--primary) 40%, transparent); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@layer base { * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; } }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+
+/* tabular numbers for clocks/timers */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ---------------- FullCalendar theme ---------------- */
+.fc { --fc-border-color: var(--border); --fc-page-bg-color: transparent; --fc-neutral-bg-color: var(--elevated); --fc-today-bg-color: color-mix(in srgb, var(--primary) 7%, transparent);
+  --fc-now-indicator-color: var(--danger); --fc-event-border-color: transparent; --fc-list-event-hover-bg-color: var(--hover); --fc-highlight-color: color-mix(in srgb, var(--primary) 18%, transparent); font-size: 0.8rem; color: var(--text); height: 100%; }
+.fc .fc-scrollgrid, .fc table { border-radius: 0; }
+.fc-theme-standard .fc-scrollgrid { border: 0; }
+.fc .fc-col-header-cell { padding: 8px 0; font-weight: 500; color: var(--muted); background: transparent; }
+.fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number { color: inherit; text-decoration: none; }
+.fc .fc-timegrid-slot { height: 2.6em; }
+.fc .fc-timegrid-slot-label-cushion, .fc .fc-timegrid-axis-cushion { color: var(--muted); font-size: 0.72rem; }
+.fc .fc-day-today .fc-col-header-cell-cushion { background: var(--primary); color: var(--primary-fg); padding: 2px 10px; border-radius: 999px; }
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { background: var(--primary); color: var(--primary-fg); border-radius: 999px; min-width: 24px; text-align: center; }
+.fc .fc-event { border-radius: 8px; padding: 2px 4px; cursor: pointer; box-shadow: none; }
+.fc .fc-timegrid-event .fc-event-main { padding: 2px 4px; }
+.fc .fc-event-title { font-weight: 500; }
+.fc .fc-list { border: 0; }
+.fc .fc-list-day-cushion { background: var(--elevated); }
+.fc .fc-list-event td { border-color: var(--border); }
+.fc .fc-daygrid-more-link { color: var(--muted); }
+.fc .fc-popover { background: var(--elevated); border-color: var(--border); border-radius: 12px; overflow: hidden; }
+.fc .fc-popover-header { background: var(--card); }
+.fc-direction-ltr .fc-timegrid-col-events { margin: 0 4px 0 2px; }
+
+/* ---------------- TipTap editor ---------------- */
+.ds-editor { outline: none; line-height: 1.65; font-size: 0.95rem; min-height: 60vh; }
+.ds-editor > * + * { margin-top: 0.6em; }
+.ds-editor h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 1em; }
+.ds-editor h2 { font-size: 1.3rem; font-weight: 650; margin-top: 1em; }
+.ds-editor h3 { font-size: 1.08rem; font-weight: 600; margin-top: 0.9em; }
+.ds-editor ul { list-style: disc; padding-left: 1.4em; }
+.ds-editor ol { list-style: decimal; padding-left: 1.4em; }
+.ds-editor a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.ds-editor code { background: var(--elevated); border: 1px solid var(--border); padding: 1px 5px; border-radius: 6px; font-size: 0.85em; }
+.ds-editor pre { background: #0f1014; color: #e6e6ee; border: 1px solid var(--border); padding: 12px 14px; border-radius: 10px; overflow-x: auto; font-size: 0.85rem; }
+.ds-editor pre code { background: none; border: 0; padding: 0; }
+.ds-editor blockquote { border-left: 3px solid var(--primary); padding-left: 12px; color: var(--muted); }
+.ds-editor hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
+.ds-editor img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+.ds-editor ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }
+.ds-editor ul[data-type="taskList"] li { display: flex; gap: 8px; align-items: flex-start; }
+.ds-editor ul[data-type="taskList"] li > label { margin-top: 0.3em; }
+.ds-editor ul[data-type="taskList"] li > label input { accent-color: var(--primary); width: 15px; height: 15px; }
+.ds-editor ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
+.ds-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }

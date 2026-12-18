@@ -1,0 +1,91 @@
+# DAYSPACE
+
+**Your day. Your space. Your everything.**
+
+DAYSPACE is a personal dashboard that runs in the browser. It brings together a customisable widget dashboard, a calendar, a task manager, a rich-text notes app, a Spotify player and ten everyday utilities.
+
+Live: **https://jass201.github.io/nimbus/** · Made by [Jass Singh](https://github.com/Jass201)
+
+It is **local-first**: everything works straight away and is saved in your browser. Optionally, connect a free [Supabase](https://supabase.com) project to get an account and sync between devices.
+
+## Features
+
+| Area | What you get |
+|---|---|
+| **Overview** | Widget dashboard on a 12-column grid. You can drag widgets, resize them (from the corner or with the arrow keys), add, remove, configure and minimise them. There's a library of 15 widgets and several layouts (Personal, Work, Entertainment, plus your own), all saved automatically. |
+| **Calendar** | Day, week, month and agenda views. Create, edit and delete events, and drag or resize them. Supports recurring events (with "this occurrence" or "whole series"), all-day events, colour-coded categories, reminders, descriptions, locations, search and filters. You can also show tasks that have due dates. Exchanges `.ics` files with Google Calendar, Apple Calendar and Outlook. |
+| **Tasks** | Inbox, Today, Upcoming, Overdue, Completed, All, and custom projects. Each task can have a priority, due date and time, category, tags, status, subtasks, a repeat rule and a reminder. Sort by dragging, filter, search, group, see completion stats, and turn any task into a calendar event. Typing `!` sets high priority and `#tag` adds a tag. |
+| **Notes** | Three-column layout: folders, tags, favourites, recent, archived and recently deleted on the left; searchable note cards (with pinning and a right-click menu) in the middle; a TipTap editor on the right. The editor has headings, bold, italic and underline, lists, checklists, links, code blocks, quotes, images and file attachments, plus Markdown shortcuts and Markdown import/export. Autosave shows a saving / saved / error status. |
+| **Music** | Spotify integration using PKCE sign-in (no client secret anywhere). Music home with recently played, playlists, saved albums, liked songs, top artists and tracks, "more from artists you love", search, playlist/album/artist pages and listening history. A mini player stays on every page, and an expanded player shows the queue, lyrics and details, with colours pulled from the album art. You can switch devices, and with Premium play in the browser via the Web Playback SDK. |
+| **Applications** | Weather (hourly and 7-day), world clock, alarms, countdown timer and stopwatch with presets, Pomodoro with session history, a standard and scientific calculator, bookmarks, clipboard snippets, finance (income, expenses, categories, budgets, monthly summaries) and habits (streaks and progress). |
+| **Everywhere** | Command palette (`Ctrl/⌘ K`), quick capture (`Q`), notification centre, dark and light themes, accent colours, a custom background, interface density, sidebar modes, reduced motion, backups, and a layout that adapts from desktop to tablet to phone. |
+
+### Keyboard shortcuts
+`Ctrl/⌘ K` command palette · `Q` quick capture · `Alt 1–7` switch section · `Alt N` new note (in Notes) · `Esc` close · arrow keys move through the sidebar and resize widgets in edit mode.
+
+## Spotify setup (about 2 minutes)
+
+Spotify's rules for Development Mode apps (since February 2026): the app owner needs **Spotify Premium**, each developer gets **one** Development Mode app, and each app allows **up to 5 users**. DAYSPACE is built around these limits.
+
+1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and create an app.
+2. Enable **Web API** and **Web Playback SDK**.
+3. Add the Redirect URI shown in **DAYSPACE → Settings → Integrations**. For this site that is `https://jass201.github.io/nimbus/`. For local development, also add `http://127.0.0.1:5173/nimbus/`.
+4. Copy the **Client ID** into Settings → Integrations, then click **Connect**. You can also bake it into the build by adding a repository variable called `VITE_SPOTIFY_CLIENT_ID`.
+5. Under **User Management**, add the Spotify accounts that are allowed to use it.
+
+**How it behaves:**
+- With Premium, music can play directly in the browser. Otherwise DAYSPACE acts as a remote control for your phone, desktop app or speaker, and it always shows which device is playing.
+- Spotify has no lyrics API for third-party apps, and scraping isn't allowed. You can add lyrics yourself as plain text, or in LRC format (`[01:23.45] line`) for synced highlighting.
+- Spotify removed its recommendations endpoint for new apps. "More from artists you love" is built from your top artists instead.
+- Search returns up to 10 results per type, which is Spotify's current Development Mode limit.
+
+## Supabase sync (optional)
+
+1. Create a project at supabase.com.
+2. In the SQL editor, run [`supabase/migrations/20261218000000_init.sql`](supabase/migrations/20261218000000_init.sql). It creates every table with UUID keys, timestamps, foreign keys, indexes, **Row Level Security** policies (each user can only access their own rows) and a trigger that creates a profile for each new user.
+3. In DAYSPACE, go to **Settings → Account & sync**, paste the project URL and the anon (public) key, then sign in or create an account. You can also set these as the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+
+**How syncing works:**
+- Sync is last-write-wins. Deletions are tracked so they reach other devices too.
+- Spotify tokens are **never** uploaded; only the connection status is.
+- Note attachments and background images stay on the device. Only their metadata syncs.
+
+## Development
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173/nimbus/
+npm run build      # type-check (strict) + production build to dist/
+npm run preview
+```
+
+**Stack:** React 19, TypeScript (strict), Vite, Tailwind CSS v4, Radix primitives styled the shadcn/ui way, Framer Motion, Lucide, Zustand, TanStack Query, dnd-kit, FullCalendar, TipTap, React Hook Form + Zod, and Supabase.
+
+```
+src/
+  app/            App, routing (lazy-loaded pages), theme engine
+  components/     ui/ (design system) · layout/ (shell, sidebar, palette, quick capture, notifications)
+  features/       dashboard · widgets · calendar · tasks · notes · music · apps · settings · notifications
+  stores/         Zustand stores persisted to localStorage
+  services/       weather (Open-Meteo), Supabase client, sync engine, backups
+  types/          shared domain types
+supabase/         SQL schema + RLS policies
+```
+
+## Deploying
+
+Every push to `main` builds and deploys the site through GitHub Actions (`.github/workflows/pages.yml`). This needs a one-time setting: **Settings → Pages → Source → GitHub Actions**.
+
+## Privacy
+
+There is no DAYSPACE server. Your browser talks directly to these services, and only to them:
+- Open-Meteo (weather)
+- BigDataCloud (turning your location into a city name)
+- Spotify (if connected)
+- Google's favicon service (bookmark icons)
+- Google Fonts
+- your own Supabase project (if configured)
+
+## License
+
+MIT © 2026 [Jass Singh](https://github.com/Jass201)

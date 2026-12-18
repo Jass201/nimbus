@@ -1,0 +1,43 @@
+import { Hand, CalendarDays, CheckSquare, Music2, StickyNote, CloudSun, Target, Bookmark, Flame, CalendarClock, Globe, Wallet, BarChart3, AlarmClock, ClipboardList, type LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import type { WidgetType } from '@/types';
+import type { SettingField, WidgetProps } from './types';
+import { GreetingWidget, WeatherWidget, FocusWidget, WorldClockWidget, StatsWidget } from './basic';
+import { CalendarWidget, UpcomingWidget, TasksWidget, QuickNoteWidget } from './productivity';
+import { MusicWidget, BookmarksWidget, HabitsWidget, FinanceWidget, AlarmsWidget, ClipboardWidget } from './misc';
+
+export interface WidgetDef {
+  type: WidgetType;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  component: ComponentType<WidgetProps<never>>;
+  size: { w: number; h: number };
+  min: { w: number; h: number };
+  max: { w: number; h: number };
+  link?: string;
+  settings?: SettingField[];
+  chromeless?: boolean; // no header (e.g. greeting)
+}
+
+export const WIDGETS: Record<WidgetType, WidgetDef> = {
+  greeting: { type: 'greeting', title: 'Greeting & clock', description: 'Personal greeting, date and digital clock', icon: Hand, component: GreetingWidget as never, size: { w: 12, h: 2 }, min: { w: 4, h: 2 }, max: { w: 12, h: 3 }, chromeless: true,
+    settings: [{ key: 'showSeconds', label: 'Show seconds', type: 'boolean' }, { key: 'showWeather', label: 'Show weather', type: 'boolean' }] },
+  upcoming: { type: 'upcoming', title: "Today's schedule", description: 'Upcoming events from your calendar', icon: CalendarClock, component: UpcomingWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 3 }, max: { w: 12, h: 8 }, link: '/calendar',
+    settings: [{ key: 'days', label: 'Show', type: 'select', options: [{ value: '1', label: 'Today' }, { value: '3', label: 'Next 3 days' }, { value: '7', label: 'Next 7 days' }] }] },
+  tasks: { type: 'tasks', title: 'Tasks', description: 'Check off and add tasks', icon: CheckSquare, component: TasksWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 3 }, max: { w: 12, h: 8 }, link: '/tasks/today',
+    settings: [{ key: 'scope', label: 'Tasks', type: 'select', options: [{ value: 'today', label: 'Due today & overdue' }, { value: 'inbox', label: 'Inbox' }, { value: 'all', label: 'All tasks' }] }, { key: 'hideDone', label: 'Hide older completed tasks', type: 'boolean' }] },
+  quicknote: { type: 'quicknote', title: 'Quick note', description: 'Jot something down, saved to Notes', icon: StickyNote, component: QuickNoteWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 3 }, max: { w: 12, h: 8 }, link: '/notes' },
+  calendar: { type: 'calendar', title: 'Calendar', description: 'Month overview with busy days', icon: CalendarDays, component: CalendarWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 4 }, max: { w: 6, h: 6 }, link: '/calendar' },
+  music: { type: 'music', title: 'Music', description: 'Spotify now playing and controls', icon: Music2, component: MusicWidget as never, size: { w: 5, h: 3 }, min: { w: 3, h: 3 }, max: { w: 12, h: 5 }, link: '/music' },
+  weather: { type: 'weather', title: 'Weather', description: 'Current conditions and forecast', icon: CloudSun, component: WeatherWidget as never, size: { w: 2, h: 3 }, min: { w: 2, h: 3 }, max: { w: 6, h: 5 }, link: '/apps/weather' },
+  focus: { type: 'focus', title: 'Focus', description: 'Pomodoro focus timer', icon: Target, component: FocusWidget as never, size: { w: 2, h: 3 }, min: { w: 2, h: 3 }, max: { w: 4, h: 5 }, link: '/apps/pomodoro' },
+  bookmarks: { type: 'bookmarks', title: 'Bookmarks', description: 'Your favourite websites', icon: Bookmark, component: BookmarksWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 12, h: 6 }, link: '/apps/bookmarks',
+    settings: [{ key: 'category', label: 'Category (empty = favourites)', type: 'text', placeholder: 'e.g. Work' }] },
+  habits: { type: 'habits', title: 'Habits', description: 'Track habits over the last week', icon: Flame, component: HabitsWidget as never, size: { w: 4, h: 3 }, min: { w: 3, h: 3 }, max: { w: 8, h: 8 }, link: '/apps/habits' },
+  worldclock: { type: 'worldclock', title: 'World clock', description: 'Time in other time zones', icon: Globe, component: WorldClockWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 8 }, link: '/apps/clock' },
+  finance: { type: 'finance', title: 'Finance', description: 'Spending and income this month', icon: Wallet, component: FinanceWidget as never, size: { w: 3, h: 3 }, min: { w: 3, h: 2 }, max: { w: 6, h: 5 }, link: '/apps/finance' },
+  stats: { type: 'stats', title: 'Statistics', description: 'Tasks, focus time and streaks', icon: BarChart3, component: StatsWidget as never, size: { w: 4, h: 3 }, min: { w: 3, h: 3 }, max: { w: 6, h: 5 } },
+  alarms: { type: 'alarms', title: 'Alarms', description: 'Your alarms at a glance', icon: AlarmClock, component: AlarmsWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, link: '/apps/alarms' },
+  clipboard: { type: 'clipboard', title: 'Clipboard', description: 'Copy saved snippets', icon: ClipboardList, component: ClipboardWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, link: '/apps/clipboard' },
+};
