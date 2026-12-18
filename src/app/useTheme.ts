@@ -4,6 +4,7 @@ import { get as idbGet } from 'idb-keyval';
 import { readableOn } from '@/lib/utils';
 import { themeById, FONTS, type SurfaceKey } from './themes';
 import { useDynamicColor } from '@/stores/dynamicColor';
+import { useThemeOverride, useEffectiveBackground } from '@/stores/themeOverride';
 import { toneForAccent, mixHex } from '@/features/music/color';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
@@ -18,6 +19,8 @@ const SURFACE_VARS: SurfaceKey[] = ['bg', 'sidebar', 'card', 'elevated', 'border
 export function useThemeEffect() {
   const s = useSettings();
   const dyn = useDynamicColor(d => d.colors);
+  const overrideAccent = useThemeOverride(o => o.accent);
+  const background = useEffectiveBackground();
   useEffect(() => {
     const root = document.documentElement;
     const mq = matchMedia('(prefers-color-scheme: light)');
@@ -27,7 +30,7 @@ export function useThemeEffect() {
       root.classList.toggle('dark', !light);
       const surface = { ...themeById(s.themePreset)[light ? 'light' : 'dark'], ...s.surfaceOverrides };
       const dynamic = s.dynamicColor !== 'off' && dyn;
-      const accent = dynamic ? toneForAccent(dyn[0], light) : s.accent;
+      const accent = dynamic ? toneForAccent(dyn[0], light) : overrideAccent ?? s.accent;
       const secondary = dynamic ? toneForAccent(dyn[1], light) : s.secondaryAccent;
       if (dynamic && s.dynamicColor === 'tint') {
         // a soft wash of the album colour over the theme surfaces
@@ -47,7 +50,7 @@ export function useThemeEffect() {
     if (!root.classList.contains('ds-ready')) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ds-ready')));
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [s.theme, s.themePreset, s.surfaceOverrides, s.accent, s.secondaryAccent, s.dynamicColor, dyn]);
+  }, [s.theme, s.themePreset, s.surfaceOverrides, s.accent, s.secondaryAccent, s.dynamicColor, dyn, overrideAccent]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -71,8 +74,8 @@ export function useThemeEffect() {
     const body = document.body;
     body.classList.remove('has-bg-image', 'bg-gradient', 'bg-dots', 'bg-grid');
     let url: string | null = null;
-    if (s.background === 'gradient' || s.background === 'dots' || s.background === 'grid') body.classList.add(`bg-${s.background}`);
-    if (s.background === 'image') {
+    if (background === 'gradient' || background === 'dots' || background === 'grid') body.classList.add(`bg-${background}`);
+    if (background === 'image') {
       idbGet<Blob>('background-image').then(blob => {
         if (!blob) return;
         url = URL.createObjectURL(blob);
@@ -81,7 +84,7 @@ export function useThemeEffect() {
       });
     }
     return () => { if (url) URL.revokeObjectURL(url); };
-  }, [s.background]);
+  }, [background]);
 }
 
 export function usePrefersReducedMotion() {

@@ -226,3 +226,11 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 /* Colours glide when the theme or the album colour changes */
 :root { transition: --primary 0.9s ease, --secondary 0.9s ease, --bg 0.9s ease, --sidebar 0.9s ease, --card 0.9s ease, --elevated 0.9s ease, --border 0.9s ease; }
 :root.reduce-motion, :root:not(.ds-ready) { transition: none; }
+
+/* ---------------- Widget styles (per widget or per dashboard) ---------------- */
+.ds-card.w-tinted { background: color-mix(in srgb, var(--w) 9%, var(--card)); border-color: color-mix(in srgb, var(--w) 26%, var(--border)); }
+.ds-card.w-bold { background: linear-gradient(150deg, color-mix(in srgb, var(--w) 34%, var(--card)), color-mix(in srgb, var(--w) 10%, var(--card)) 75%); border-color: color-mix(in srgb, var(--w) 30%, transparent); }
+.ds-card.w-bar { box-shadow: inset 3px 0 0 var(--w); }
+.cards-elevated .ds-card.w-bar { box-shadow: inset 3px 0 0 var(--w), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 28px -14px rgb(0 0 0 / 0.55); }
+.ds-card.w-transparent { background: transparent; border-color: transparent; box-shadow: none; }
+.ds-card.w-transparent:hover { border-color: var(--border); }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
-import { set as idbSet, del as idbDel, get as idbGet } from 'idb-keyval';
+import { set as idbSet, del as idbDel, get as idbGet, keys as idbKeys, delMany as idbDelMany } from 'idb-keyval';
 import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3, Layers, Moon, Disc3 } from 'lucide-react';
 import { THEMES, STYLES, FONTS, themeById } from '@/app/themes';
 import { startStandby } from '@/features/standby/Standby';
@@ -301,6 +301,7 @@ function StandbySettings() {
         <Row label="Weather" hint={s.weatherLocation ? undefined : 'Set a location in the Weather app first.'}><Switch checked={sb.showWeather} onCheckedChange={v => set({ showWeather: v })} aria-label="Show weather" /></Row>
         <Row label="Next event"><Switch checked={sb.showEvents} onCheckedChange={v => set({ showEvents: v })} aria-label="Show next event" /></Row>
         <Row label="Now playing" hint="When Spotify is connected."><Switch checked={sb.showMusic} onCheckedChange={v => set({ showMusic: v })} aria-label="Show now playing" /></Row>
+        <Row label="Live lyrics" hint="The line being sung, when synced lyrics are available."><Switch checked={sb.showLyrics} onCheckedChange={v => set({ showLyrics: v })} aria-label="Show live lyrics" /></Row>
       </Section>
       <Section title="Screen">
         <Row label="Keep screen awake" hint={wakeSupported ? 'Stops the display from sleeping while standby is showing.' : 'Not supported in this browser.'}><Switch checked={sb.keepAwake && wakeSupported} disabled={!wakeSupported} onCheckedChange={v => set({ keepAwake: v })} aria-label="Keep screen awake" /></Row>
@@ -402,6 +403,7 @@ function Integrations() {
         </form>
         <details className="text-xs text-muted"><summary className="cursor-pointer">Permissions requested</summary><div className="mt-2 flex flex-wrap gap-1">{SCOPES.map(x => <Badge key={x}>{x}</Badge>)}</div></details>
       </Section>
+      <LyricsSettings />
       <Section title="Weather" description="Provided by Open-Meteo, free and without an API key.">
         <Row label="Location" hint={s.weatherLocation?.name ?? 'Not set'}><Button size="sm" variant="secondary" asChild><NavLink to="/apps/weather"><CloudSun /> Change</NavLink></Button></Row>
         <Row label="Units"><Segmented value={s.weatherUnits} onChange={v => s.set({ weatherUnits: v })} options={[{ value: 'celsius', label: '°C' }, { value: 'fahrenheit', label: '°F' }]} /></Row>
@@ -528,6 +530,19 @@ function DataSettings() {
   );
 }
 
+function LyricsSettings() {
+  const s = useSettings();
+  const [cleared, setCleared] = useState(false);
+  return (
+    <Section title="Lyrics" description="Spotify doesn’t share lyrics with other apps, so DAYSPACE looks them up on LRCLIB, a free and open lyrics database.">
+      <Row label="Online lyrics" hint="Sends the song title, artist, album and length to lrclib.net."><Switch checked={s.onlineLyrics} onCheckedChange={v => s.set({ onlineLyrics: v })} aria-label="Online lyrics" /></Row>
+      <Row label="Saved lyrics" hint="Lyrics found online are kept on this device so they load instantly next time.">
+        <Button size="xs" variant="secondary" disabled={cleared} onClick={async () => { const ks = (await idbKeys()).filter(k => String(k).startsWith('lyrics-cache:')); await idbDelMany(ks); setCleared(true); toast(`Cleared ${ks.length} saved lyric${ks.length === 1 ? '' : 's'}`); }}>{cleared ? 'Cleared' : 'Clear'}</Button>
+      </Row>
+    </Section>
+  );
+}
+
 function Privacy() {
   const { session } = useSupabaseSession();
   const { tokens } = useSpotifyAuth();
@@ -556,6 +571,7 @@ function Privacy() {
         <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
           <li>Weather lookups (coordinates) go to Open-Meteo; city names for your location come from BigDataCloud.</li>
           <li>Music requests go directly from your browser to Spotify.</li>
+          <li>With online lyrics on, the title, artist, album and length of the song you play are sent to LRCLIB to find lyrics.</li>
           <li>Bookmark icons are fetched from Google's favicon service.</li>
           <li>If you connect Supabase, your data syncs to your own Supabase project, never Spotify tokens.</li>
         </ul>

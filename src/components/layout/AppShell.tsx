@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSettings } from '@/stores/settings';
 import { cn } from '@/lib/utils';
+import { useEffectiveBackground } from '@/stores/themeOverride';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
@@ -24,7 +25,8 @@ function useIsNarrow(px: number) {
 }
 
 export function AppShell() {
-  const { sidebar, sidebarCollapsed, navLayout, contentWidth, background } = useSettings();
+  const { sidebar, sidebarCollapsed, navLayout, contentWidth } = useSettings();
+  const background = useEffectiveBackground();
   const mobile = useIsNarrow(767);
   const tablet = useIsNarrow(1100);
   const [drawer, setDrawer] = useState(false);

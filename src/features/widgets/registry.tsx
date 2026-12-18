@@ -1,10 +1,11 @@
-import { Hand, CalendarDays, CheckSquare, Music2, StickyNote, CloudSun, Target, Bookmark, Flame, CalendarClock, Globe, Wallet, BarChart3, AlarmClock, ClipboardList, type LucideIcon } from 'lucide-react';
+import { Clock3, Hourglass, ImageIcon, Quote, Gauge, Mic2, Hand, CalendarDays, CheckSquare, Music2, StickyNote, CloudSun, Target, Bookmark, Flame, CalendarClock, Globe, Wallet, BarChart3, AlarmClock, ClipboardList, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { WidgetType } from '@/types';
 import type { SettingField, WidgetProps } from './types';
 import { GreetingWidget, WeatherWidget, FocusWidget, WorldClockWidget, StatsWidget } from './basic';
 import { CalendarWidget, UpcomingWidget, TasksWidget, QuickNoteWidget } from './productivity';
 import { MusicWidget, BookmarksWidget, HabitsWidget, FinanceWidget, AlarmsWidget, ClipboardWidget } from './misc';
+import { ClockWidget, CountdownWidget, PhotoWidget, QuoteWidget, ProgressWidget, LyricsWidget } from './visual';
 
 export interface WidgetDef {
   type: WidgetType;
@@ -18,11 +19,19 @@ export interface WidgetDef {
   link?: string;
   settings?: SettingField[];
   chromeless?: boolean; // no header (e.g. greeting)
+  defaults?: Record<string, unknown>; // settings applied when added
 }
 
 export const WIDGETS: Record<WidgetType, WidgetDef> = {
   greeting: { type: 'greeting', title: 'Greeting & clock', description: 'Personal greeting, date and digital clock', icon: Hand, component: GreetingWidget as never, size: { w: 12, h: 2 }, min: { w: 4, h: 2 }, max: { w: 12, h: 3 }, chromeless: true,
-    settings: [{ key: 'showSeconds', label: 'Show seconds', type: 'boolean' }, { key: 'showWeather', label: 'Show weather', type: 'boolean' }] },
+    settings: [
+      { key: 'style', label: 'Style', type: 'select', options: [{ value: 'plain', label: 'Plain' }, { value: 'accent', label: 'Accent gradient' }, { value: 'aurora', label: 'Aurora (moving)' }, { value: 'album', label: 'Album colours' }, { value: 'image', label: 'Image' }] },
+      { key: 'image', label: 'Banner image', type: 'image', hint: 'Stored on this device only.', showIf: { key: 'style', value: 'image' } },
+      { key: 'message', label: 'Subtitle', type: 'text', placeholder: 'Here’s your day at a glance.' },
+      { key: 'showSeconds', label: 'Show seconds', type: 'boolean' },
+      { key: 'showWeather', label: 'Show weather', type: 'boolean' },
+      { key: 'showEmoji', label: 'Show wave emoji', type: 'boolean' },
+    ] },
   upcoming: { type: 'upcoming', title: "Today's schedule", description: 'Upcoming events from your calendar', icon: CalendarClock, component: UpcomingWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 3 }, max: { w: 12, h: 8 }, link: '/calendar',
     settings: [{ key: 'days', label: 'Show', type: 'select', options: [{ value: '1', label: 'Today' }, { value: '3', label: 'Next 3 days' }, { value: '7', label: 'Next 7 days' }] }] },
   tasks: { type: 'tasks', title: 'Tasks', description: 'Check off and add tasks', icon: CheckSquare, component: TasksWidget as never, size: { w: 4, h: 4 }, min: { w: 3, h: 3 }, max: { w: 12, h: 8 }, link: '/tasks/today',
@@ -39,5 +48,16 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
   finance: { type: 'finance', title: 'Finance', description: 'Spending and income this month', icon: Wallet, component: FinanceWidget as never, size: { w: 3, h: 3 }, min: { w: 3, h: 2 }, max: { w: 6, h: 5 }, link: '/apps/finance' },
   stats: { type: 'stats', title: 'Statistics', description: 'Tasks, focus time and streaks', icon: BarChart3, component: StatsWidget as never, size: { w: 4, h: 3 }, min: { w: 3, h: 3 }, max: { w: 6, h: 5 } },
   alarms: { type: 'alarms', title: 'Alarms', description: 'Your alarms at a glance', icon: AlarmClock, component: AlarmsWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, link: '/apps/alarms' },
+  clock: { type: 'clock', title: 'Clock', description: 'A big clock: digital, analog or in words', icon: Clock3, component: ClockWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 12, h: 6 },
+    settings: [{ key: 'style', label: 'Style', type: 'select', options: [{ value: 'digital', label: 'Digital' }, { value: 'analog', label: 'Analog' }, { value: 'words', label: 'In words' }] }, { key: 'seconds', label: 'Show seconds', type: 'boolean' }, { key: 'date', label: 'Show date', type: 'boolean' }] },
+  countdown: { type: 'countdown', title: 'Countdown', description: 'Days until something you’re looking forward to', icon: Hourglass, component: CountdownWidget as never, size: { w: 3, h: 2 }, min: { w: 2, h: 2 }, max: { w: 8, h: 4 },
+    settings: [{ key: 'title', label: 'What are you counting down to?', type: 'text', placeholder: 'Holiday' }, { key: 'target', label: 'Date and time', type: 'datetime' }] },
+  photo: { type: 'photo', title: 'Photo', description: 'A picture of your choice', icon: ImageIcon, component: PhotoWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 12, h: 8 }, defaults: { _header: 'hide' },
+    settings: [{ key: 'image', label: 'Photo', type: 'image', hint: 'Stored on this device only.' }, { key: 'caption', label: 'Caption', type: 'text', placeholder: 'Optional' }, { key: 'fit', label: 'Fit', type: 'select', options: [{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Show whole photo' }] }] },
+  quote: { type: 'quote', title: 'Daily quote', description: 'A new quote every day, or your own', icon: Quote, component: QuoteWidget as never, size: { w: 4, h: 2 }, min: { w: 3, h: 2 }, max: { w: 12, h: 4 },
+    settings: [{ key: 'source', label: 'Quotes', type: 'select', options: [{ value: 'built-in', label: 'Built-in' }, { value: 'mine', label: 'Only mine' }, { value: 'both', label: 'Both' }] }, { key: 'custom', label: 'Your quotes', type: 'textarea', placeholder: 'One per line. Add an author after " — ".', hint: 'One per line, optionally followed by " — Author".' }] },
+  progress: { type: 'progress', title: 'Time progress', description: 'How far through the day, week, month and year', icon: Gauge, component: ProgressWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 3 }, max: { w: 6, h: 5 },
+    settings: [{ key: 'show', label: 'Show', type: 'select', options: [{ value: 'all', label: 'Day, week, month, year' }, { value: 'short', label: 'Day, month, year' }] }] },
+  lyrics: { type: 'lyrics', title: 'Lyrics', description: 'Live lyrics of the song that’s playing', icon: Mic2, component: LyricsWidget as never, size: { w: 4, h: 3 }, min: { w: 3, h: 2 }, max: { w: 12, h: 6 }, link: '/music' },
   clipboard: { type: 'clipboard', title: 'Clipboard', description: 'Copy saved snippets', icon: ClipboardList, component: ClipboardWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, link: '/apps/clipboard' },
 };

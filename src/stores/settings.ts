@@ -11,6 +11,7 @@ export interface StandbySettings {
   showWeather: boolean;
   showEvents: boolean;
   showMusic: boolean;
+  showLyrics: boolean;
   background: 'app' | 'theme' | 'black' | 'gradient' | 'aurora' | 'image' | 'artwork';
   brightness: number;
   imageDim: number;
@@ -24,6 +25,7 @@ export interface Settings {
   accent: string;
   secondaryAccent: string;
   dynamicColor: 'off' | 'accent' | 'tint';
+  onlineLyrics: boolean;
   themePreset: string;
   surfaceOverrides: Partial<Record<SurfaceKey, string>>;
   background: 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid' | 'image';
@@ -55,7 +57,7 @@ export interface Settings {
   reset: () => void;
 }
 
-export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
+export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
 /** Stored standby settings merged over defaults, so older saves gain new options. */
 export const useStandbySettings = () => ({ ...STANDBY_DEFAULTS, ...useSettings(s => s.standby) });
 
@@ -66,6 +68,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   accent: '#9585F5',
   secondaryAccent: '#729CF5',
   dynamicColor: 'off',
+  onlineLyrics: true,
   themePreset: 'charcoal',
   surfaceOverrides: {},
   background: 'plain',

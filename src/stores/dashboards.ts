@@ -1,24 +1,24 @@
 import { createPersisted } from './persist';
 import { tomb } from './tombstones';
 import { uid, nowIso } from '@/lib/utils';
-import type { Dashboard, DashboardKind, WidgetInstance, WidgetType } from '@/types';
+import type { Dashboard, DashboardKind, DashboardLook, WidgetInstance, WidgetType } from '@/types';
 
 const w = (type: WidgetType, width: number, height: number, settings: Record<string, unknown> = {}): WidgetInstance => ({ id: uid(), type, w: width, h: height, minimized: false, settings });
 
 export function presetWidgets(kind: DashboardKind): WidgetInstance[] {
   switch (kind) {
     case 'work':
-      return [w('greeting', 12, 2), w('upcoming', 4, 4), w('tasks', 4, 4), w('calendar', 4, 4), w('focus', 3, 3), w('stats', 3, 3), w('quicknote', 3, 3), w('worldclock', 3, 3), w('bookmarks', 6, 2, { category: 'Work' }), w('alarms', 6, 2)];
+      return [w('greeting', 12, 2, { style: 'accent' }), w('upcoming', 4, 4), w('tasks', 4, 4), w('calendar', 4, 4), w('focus', 3, 3), w('progress', 3, 3), w('quicknote', 3, 3), w('worldclock', 3, 3), w('bookmarks', 6, 2, { category: 'Work' }), w('stats', 6, 2)];
     case 'entertainment':
-      return [w('greeting', 12, 2), w('music', 8, 4), w('weather', 4, 4), w('habits', 4, 3), w('bookmarks', 4, 3, { category: 'Entertainment' }), w('worldclock', 4, 3)];
+      return [w('greeting', 12, 2, { style: 'album' }), w('music', 8, 4), w('lyrics', 4, 4), w('quote', 4, 2), w('habits', 4, 3), w('bookmarks', 4, 3, { category: 'Entertainment' })];
     case 'custom':
       return [w('greeting', 12, 2)];
     default:
-      return [w('greeting', 12, 2), w('upcoming', 4, 4), w('tasks', 4, 4), w('quicknote', 4, 4), w('music', 5, 3), w('weather', 2, 3), w('focus', 2, 3), w('bookmarks', 3, 3), w('habits', 4, 3), w('calendar', 4, 4), w('stats', 4, 3)];
+      return [w('greeting', 12, 2, { style: 'accent' }), w('upcoming', 4, 4), w('tasks', 4, 4), w('quicknote', 4, 4), w('music', 5, 3), w('weather', 2, 3), w('focus', 2, 3), w('quote', 3, 3), w('habits', 4, 3), w('calendar', 4, 4), w('progress', 4, 3)];
   }
 }
 
-const make = (name: string, kind: DashboardKind): Dashboard => ({ id: uid(), name, kind, widgets: presetWidgets(kind), createdAt: nowIso(), updatedAt: nowIso() });
+const make = (name: string, kind: DashboardKind): Dashboard => ({ id: uid(), name, kind, widgets: presetWidgets(kind), look: {}, createdAt: nowIso(), updatedAt: nowIso() });
 
 interface S {
   dashboards: Dashboard[];
@@ -31,7 +31,8 @@ interface S {
   duplicate: (id: string) => void;
   remove: (id: string) => void;
   resetDashboard: (id: string) => void;
-  addWidget: (type: WidgetType, size: { w: number; h: number }) => void;
+  addWidget: (type: WidgetType, size: { w: number; h: number }, settings?: Record<string, unknown>) => void;
+  setLook: (id: string, patch: Partial<DashboardLook> | null) => void;
   updateWidget: (wid: string, patch: Partial<WidgetInstance>) => void;
   updateWidgetSettings: (wid: string, patch: Record<string, unknown>) => void;
   removeWidget: (wid: string) => void;
@@ -62,7 +63,8 @@ export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
       set(s => { const rest = s.dashboards.filter(d => d.id !== id); return { dashboards: rest, activeId: s.activeId === id ? rest[0].id : s.activeId }; });
     },
     resetDashboard: id => set(s => ({ dashboards: s.dashboards.map(d => (d.id === id ? { ...d, widgets: presetWidgets(d.kind), updatedAt: nowIso() } : d)) })),
-    addWidget: (type, size) => mutateActive(ws => [...ws, w(type, size.w, size.h)]),
+    addWidget: (type, size, settings) => mutateActive(ws => [...ws, w(type, size.w, size.h, settings ?? {})]),
+    setLook: (id, patch) => set(s => ({ dashboards: s.dashboards.map(d => (d.id === id ? { ...d, look: patch ? { ...d.look, ...patch } : {}, updatedAt: nowIso() } : d)) })),
     updateWidget: (wid, patch) => mutateActive(ws => ws.map(x => (x.id === wid ? { ...x, ...patch } : x))),
     updateWidgetSettings: (wid, patch) => mutateActive(ws => ws.map(x => (x.id === wid ? { ...x, settings: { ...x.settings, ...patch } } : x))),
     removeWidget: wid => mutateActive(ws => ws.filter(x => x.id !== wid)),

@@ -18,11 +18,12 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
 }
 
 /** Labelled form field. Wrapping in <label> associates the text with the control for assistive tech. */
-export function Field({ label, error, children, className }: { label: string; error?: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, error, hint, children, className }: { label: string; error?: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn('flex flex-col gap-1.5', className)}>
       <span className="text-xs font-medium text-muted">{label}</span>
       {children}
+      {hint && <span className="text-xs text-muted">{hint}</span>}
       {error && <span className="text-xs text-danger" role="alert">{error}</span>}
     </label>
   );

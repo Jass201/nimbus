@@ -1,3 +1,8 @@
+import { cn } from '@/lib/utils';
+import { useStoredImage } from '@/lib/useStoredImage';
+import { usePlayer } from '@/features/music/player';
+import { usePalette } from '@/features/music/color';
+import { widgetImageKey } from './types';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, startOfWeek, isAfter } from 'date-fns';
@@ -18,28 +23,44 @@ export function useNow(ms = 1000) {
   return now;
 }
 
-/* Greeting + digital clock */
-export function GreetingWidget({ settings }: WidgetProps<{ showSeconds?: boolean; showWeather?: boolean }>) {
+/* Greeting + digital clock, optionally as a banner */
+export function GreetingWidget({ widget, settings }: WidgetProps<{ showSeconds?: boolean; showWeather?: boolean; showEmoji?: boolean; style?: string; image?: string; message?: string }>) {
   const now = useNow(1000);
   const name = useSettings(s => s.profileName);
   const tf = useSettings(s => s.timeFormat);
+  const units = useSettings(s => s.weatherUnits);
   const w = useWeather();
   const { label, Icon } = describeWeather(w.data?.current.code ?? 0, w.data?.current.isDay);
+  const style = settings.style ?? 'plain';
+  const banner = style !== 'plain';
+  const img = useStoredImage(style === 'image' && settings.image ? widgetImageKey(widget.id, 'image') : null, settings.image);
+  const player = usePlayer();
+  const art = player.state?.track?.album.images.at(-1)?.url;
+  const pal = usePalette(style === 'album' ? art : undefined);
+  const onImage = style === 'image' && img;
+  const bg: React.CSSProperties | undefined =
+    style === 'accent' ? { background: 'linear-gradient(120deg, color-mix(in srgb, var(--primary) 32%, var(--card)), color-mix(in srgb, var(--secondary) 22%, var(--card)) 60%, var(--card))' }
+    : style === 'album' ? { background: `linear-gradient(120deg, ${pal.primary}, ${pal.secondary} 70%)` }
+    : undefined;
+  const lightText = onImage || style === 'album';
+
   return (
-    <div className="flex h-full flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-[1.75rem]">{greeting(now.getHours())}{name ? <>, <span className="text-text">{name}</span></> : ''} <span aria-hidden>👋</span></h2>
-        <p className="mt-1 text-sm text-muted">Here's your day at a glance.</p>
+    <div className={cn('relative flex h-full flex-wrap items-center justify-between gap-4 overflow-hidden', banner && 'rounded-xl px-6', banner && !onImage && style !== 'aurora' && 'ds-card border border-border', lightText && 'text-white')} style={bg}>
+      {style === 'aurora' && <div aria-hidden className="ds-aurora absolute inset-0 -z-0 rounded-xl" />}
+      {onImage && <><img src={img} alt="" className="ds-kenburns absolute inset-0 -z-0 size-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" /></>}
+      <div className="relative min-w-0">
+        <h2 className="text-2xl font-semibold tracking-tight md:text-[1.75rem]">{greeting(now.getHours())}{name ? <>, <span>{name}</span></> : ''} {settings.showEmoji !== false && <span aria-hidden>👋</span>}</h2>
+        <p className={cn('mt-1 text-sm', lightText ? 'text-white/75' : 'text-muted')}>{settings.message || 'Here’s your day at a glance.'}</p>
       </div>
-      <div className="flex items-center gap-5">
+      <div className="relative flex items-center gap-5">
         <div className="text-right">
-          <p className="text-sm text-muted">{format(now, 'EEE, MMM d')}</p>
-          <p className="text-[2.1rem] font-semibold leading-none tracking-tight tnum">{format(now, tf === '24h' ? (settings.showSeconds ? 'HH:mm:ss' : 'HH:mm') : (settings.showSeconds ? 'h:mm:ss' : 'h:mm'))}{tf === '12h' && <span className="ml-1 text-base text-muted">{format(now, 'a')}</span>}</p>
+          <p className={cn('text-sm', lightText ? 'text-white/75' : 'text-muted')}>{format(now, 'EEE, MMM d')}</p>
+          <p className="text-[2.1rem] font-semibold leading-none tracking-tight tnum">{format(now, tf === '24h' ? (settings.showSeconds ? 'HH:mm:ss' : 'HH:mm') : (settings.showSeconds ? 'h:mm:ss' : 'h:mm'))}{tf === '12h' && <span className="ml-1 text-base opacity-70">{format(now, 'a')}</span>}</p>
         </div>
         {settings.showWeather !== false && w.place && w.data && (
-          <Link to="/apps/weather" className="hidden items-center gap-3 rounded-xl border border-border bg-elevated px-4 py-2.5 hover:border-primary/40 sm:flex" aria-label={`Weather: ${label}`}>
+          <Link to="/apps/weather" className={cn('hidden items-center gap-3 rounded-xl border px-4 py-2.5 sm:flex', banner ? 'border-white/15 bg-black/15 hover:bg-black/25' : 'border-border bg-elevated hover:border-primary/40')} aria-label={`Weather: ${label}`}>
             <Icon className="size-8 text-warning" />
-            <div><p className="text-xl font-semibold leading-tight tnum">{Math.round(w.data.current.temp)}°{useSettings.getState().weatherUnits === 'celsius' ? 'C' : 'F'}</p><p className="text-xs text-muted">{w.place.name}</p></div>
+            <div><p className="text-xl font-semibold leading-tight tnum">{Math.round(w.data.current.temp)}°{units === 'celsius' ? 'C' : 'F'}</p><p className={cn('text-xs', lightText || banner ? 'opacity-75' : 'text-muted')}>{w.place.name}</p></div>
           </Link>
         )}
       </div>

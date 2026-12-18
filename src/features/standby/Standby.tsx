@@ -3,13 +3,14 @@ import { create } from 'zustand';
 import { AnimatePresence, motion } from 'framer-motion';
 import { format, addDays, startOfDay, differenceInMinutes } from 'date-fns';
 import { CalendarDays, Music2 } from 'lucide-react';
-import { get as idbGet } from 'idb-keyval';
+import { useStoredImage } from '@/lib/useStoredImage';
 import { useSettings, useStandbySettings, type StandbySettings } from '@/stores/settings';
 import { useCalendar } from '@/stores/calendar';
 import { useWeather, describeWeather } from '@/services/weather';
 import { occurrencesBetween } from '@/features/calendar/recurrence';
 import { usePlayer } from '@/features/music/player';
 import { usePalette } from '@/features/music/color';
+import { useTrackLyrics, useActiveLine } from '@/features/music/lrclib';
 import { fmtTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 
@@ -62,18 +63,6 @@ export function Standby() {
 }
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-/** Object URL for an image kept in IndexedDB. */
-function useStoredImage(key: string | null) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!key) { setUrl(null); return; }
-    let u: string | null = null, live = true;
-    idbGet<Blob>(key).then(b => { if (b && live) { u = URL.createObjectURL(b); setUrl(u); } });
-    return () => { live = false; if (u) URL.revokeObjectURL(u); };
-  }, [key]);
-  return url;
-}
 
 type BgKind = 'plain' | 'black' | 'gradient' | 'aurora' | 'dots' | 'grid' | 'image' | 'artwork';
 
@@ -212,12 +201,31 @@ function StandbyScreen() {
                 {format(now, 'EEEE, d MMMM')}
               </motion.p>
             )}
+            {cfg.showLyrics && <StandbyLyric track={track} darkBg={darkBg} />}
             <InfoRow cfg={cfg} track={track} art={art} isPlaying={!!player.state?.isPlaying} darkBg={darkBg} animated={animated} />
           </motion.div>
         </div>
         <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
       </div>
     </motion.div>
+  );
+}
+
+/** The lyric line being sung right now (synced lyrics only). */
+function StandbyLyric({ track, darkBg }: { track: Parameters<typeof useTrackLyrics>[0]; darkBg: boolean }) {
+  const ly = useTrackLyrics(track);
+  const idx = useActiveLine(ly.parsed?.lines, ly.parsed?.synced);
+  const line = idx >= 0 ? ly.parsed!.lines[idx].text : '';
+  if (!ly.parsed?.synced) return null;
+  return (
+    <div className="relative h-9 w-[min(80vw,46rem)] overflow-hidden" aria-live="off">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.p key={idx} className={cn('absolute inset-x-0 truncate text-xl font-semibold md:text-2xl', darkBg ? 'text-white/85' : 'text-text/85')}
+          initial={{ y: 24, opacity: 0, filter: 'blur(4px)' }} animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ y: -24, opacity: 0, filter: 'blur(4px)' }} transition={{ duration: 0.5, ease: EASE }}>
+          {line || '♪'}
+        </motion.p>
+      </AnimatePresence>
+    </div>
   );
 }
 

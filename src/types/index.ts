@@ -73,7 +73,8 @@ export interface NoteTag { id: string; name: string; color: string; }
 /* ---------- Dashboard ---------- */
 export type WidgetType =
   | 'greeting' | 'calendar' | 'tasks' | 'music' | 'quicknote' | 'weather' | 'focus'
-  | 'bookmarks' | 'habits' | 'upcoming' | 'worldclock' | 'finance' | 'stats' | 'alarms' | 'clipboard';
+  | 'bookmarks' | 'habits' | 'upcoming' | 'worldclock' | 'finance' | 'stats' | 'alarms' | 'clipboard'
+  | 'clock' | 'countdown' | 'photo' | 'quote' | 'progress' | 'lyrics';
 export interface WidgetInstance {
   id: string;
   type: WidgetType;
@@ -83,7 +84,17 @@ export interface WidgetInstance {
   settings: Record<string, unknown>;
 }
 export type DashboardKind = 'personal' | 'work' | 'entertainment' | 'custom';
-export interface Dashboard extends Timestamps { id: string; name: string; kind: DashboardKind; widgets: WidgetInstance[]; }
+export type WidgetStyle = 'default' | 'tinted' | 'bold' | 'bar' | 'transparent';
+export interface DashboardLook {
+  accent?: string | null;
+  background?: 'app' | 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid';
+  widgetStyle?: WidgetStyle;
+  titles?: 'normal' | 'small' | 'hidden';
+  icons?: boolean;
+  spacing?: 'tight' | 'normal' | 'roomy';
+  rowHeight?: 'short' | 'normal' | 'tall';
+}
+export interface Dashboard extends Timestamps { id: string; name: string; kind: DashboardKind; widgets: WidgetInstance[]; look?: DashboardLook; }
 
 /* ---------- Utilities ---------- */
 export interface Bookmark extends Timestamps { id: string; title: string; url: string; category: string; favorite: boolean; icon: string; }

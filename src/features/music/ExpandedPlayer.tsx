@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ListMusic, Mic2, Info, Pencil, Trash2, Music2 } from 'lucide-react';
@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { EmptyState, Spinner } from '@/components/ui/misc';
 import { cn, formatDuration } from '@/lib/utils';
-import { usePlayer, useExpandedPlayer, useProgress } from './player';
+import { usePlayer, useExpandedPlayer } from './player';
 import { usePalette } from './color';
-import { useLyrics, parseLyrics } from './lyrics';
+import { useLyrics } from './lyrics';
+import { useTrackLyrics, useActiveLine } from './lrclib';
 import { bestImage, useQueue } from './spotify/hooks';
 import { Artwork, DeviceLabel, DevicePicker, LikeButton, ProgressBar, TransportControls, VolumeControl, ConnectSpotify } from './components';
 
@@ -71,7 +72,7 @@ export function ExpandedPlayer() {
                 <div className="flex min-h-[420px] flex-col overflow-hidden rounded-2xl bg-black/25 backdrop-blur-md">
                   <div className="flex gap-1 p-2">
                     {([['queue', 'Queue', ListMusic], ['lyrics', 'Lyrics', Mic2], ['details', 'Details', Info]] as const).map(([k, label, Icon]) => (
-                      <button key={k} onClick={() => set({ tab: k })} className={cn('relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors duration-200', tab === k ? 'text-white' : 'text-white/60 hover:text-white')}>
+                      <button key={k} type="button" aria-pressed={tab === k} onClick={() => set({ tab: k })} className={cn('relative flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors duration-200', tab === k ? 'text-white' : 'text-white/60 hover:text-white')}>
                         {tab === k && <motion.span layoutId="xp-tab" className="absolute inset-0 rounded-lg bg-white/15" aria-hidden />}
                         <Icon className="relative size-4" /><span className="relative">{label}</span>
                       </button>
@@ -121,22 +122,22 @@ function QRow({ t, active, onClick, hint }: { t: { name: string; artists: { name
 }
 
 function LyricsPanel() {
-  const t = usePlayer().state?.track;
-  const { byTrack, set, remove } = useLyrics();
+  const p = usePlayer();
+  const t = p.state?.track;
+  const { set, remove } = useLyrics();
+  const ly = useTrackLyrics(t);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const pos = useProgress(250);
-  const text = t ? byTrack[t.id] : undefined;
-  const parsed = useMemo(() => (text ? parseLyrics(text) : null), [text]);
-  const activeIdx = parsed?.synced ? parsed.lines.reduce((acc, l, i) => (l.time != null && l.time <= pos + 200 ? i : acc), -1) : -1;
+  const activeIdx = useActiveLine(ly.parsed?.lines, ly.parsed?.synced);
   const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [activeIdx]);
-  useEffect(() => setEditing(false), [t?.id]);
+  const [follow, setFollow] = useState(true);
+  useEffect(() => { if (follow) listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [activeIdx, follow]);
+  useEffect(() => { setEditing(false); setFollow(true); }, [t?.id]);
 
   if (!t) return <EmptyState icon={Mic2} title="Nothing playing" className="text-white/70 [&_div]:bg-white/10" />;
   if (editing) return (
     <div className="flex h-full flex-col gap-2 p-2">
-      <p className="text-xs text-white/60">Paste lyrics for <b className="text-white">{t.name}</b>. Plain text works; LRC lines like <code>[01:23.45] text</code> enable synced highlighting.</p>
+      <p className="text-xs text-white/60">Lyrics for <b className="text-white">{t.name}</b>. Plain text works; LRC lines like <code>[01:23.45] text</code> enable synced highlighting. Your version is saved on this device and used instead of online lyrics.</p>
       <Textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} className="min-h-72 flex-1 border-white/15 bg-black/30 text-white" aria-label="Lyrics" />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={() => setEditing(false)}>Cancel</Button>
@@ -144,25 +145,40 @@ function LyricsPanel() {
       </div>
     </div>
   );
-  if (!parsed) return (
-    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center text-white">
-      <Mic2 className="size-8 text-white/40" />
-      <p className="font-medium">No lyrics for this song yet</p>
-      <p className="max-w-xs text-sm text-white/60">Spotify doesn't offer lyrics to third-party apps, and DAYSPACE doesn't scrape them. You can add your own; they're saved on this device.</p>
-      <Button size="sm" onClick={() => { setDraft(''); setEditing(true); }}><Pencil /> Add lyrics</Button>
-    </div>
-  );
+  if (ly.loading) return <div className="flex flex-col items-center gap-3 py-16 text-sm text-white/70"><Spinner />Finding lyrics…</div>;
+  if (!ly.parsed) {
+    const title = ly.instrumental ? 'Instrumental' : ly.error ? 'Couldn’t load lyrics' : !ly.online ? 'Online lyrics are off' : 'No lyrics found';
+    const body = ly.instrumental ? 'This track has no lyrics.' : ly.error ? ly.error : !ly.online ? 'Turn on online lyrics in Settings → Integrations, or add your own.' : 'LRCLIB doesn’t have lyrics for this song yet. You can add your own; they’re saved on this device.';
+    return (
+      <div className="flex flex-col items-center gap-3 px-6 py-14 text-center text-white">
+        <Mic2 className="size-8 text-white/40" />
+        <p className="font-medium">{title}</p>
+        <p className="max-w-xs text-sm text-white/60">{body}</p>
+        {!ly.instrumental && <Button size="sm" onClick={() => { setDraft(''); setEditing(true); }}><Pencil /> Add lyrics</Button>}
+      </div>
+    );
+  }
+  const synced = ly.parsed.synced;
   return (
     <div className="relative">
-      <div className="sticky top-0 z-10 flex justify-end gap-1 bg-gradient-to-b from-black/30 to-transparent p-1">
-        {parsed.synced && <span className="mr-auto self-center rounded bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white/70">Synced</span>}
-        <Button variant="ghost" size="icon-xs" className="text-white/70 hover:bg-white/10" aria-label="Edit lyrics" onClick={() => { setDraft(text!); setEditing(true); }}><Pencil /></Button>
-        <Button variant="ghost" size="icon-xs" className="text-white/70 hover:bg-white/10" aria-label="Remove lyrics" onClick={() => remove(t.id)}><Trash2 /></Button>
+      <div className="sticky top-0 z-10 flex items-center justify-end gap-1 bg-gradient-to-b from-black/40 to-transparent p-1">
+        <span className="mr-auto flex items-center gap-2 text-[10px] uppercase tracking-wider text-white/60">
+          <span className="rounded bg-white/10 px-2 py-0.5">{synced ? 'Synced' : 'Not synced'}</span>
+          {ly.source === 'lrclib' ? <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer" className="normal-case tracking-normal hover:text-white hover:underline">Lyrics from LRCLIB</a> : <span className="normal-case tracking-normal">Your lyrics</span>}
+        </span>
+        {synced && !follow && <Button variant="ghost" size="xs" className="text-white/80 hover:bg-white/10" onClick={() => setFollow(true)}>Follow along</Button>}
+        <Button variant="ghost" size="icon-xs" className="text-white/70 hover:bg-white/10" aria-label="Edit lyrics" onClick={() => { setDraft(ly.text ?? ''); setEditing(true); }}><Pencil /></Button>
+        {ly.source === 'manual' && <Button variant="ghost" size="icon-xs" className="text-white/70 hover:bg-white/10" aria-label="Remove your lyrics" onClick={() => remove(t.id)}><Trash2 /></Button>}
       </div>
-      <div ref={listRef} className="flex flex-col gap-2 px-3 pb-10 pt-2">
-        {parsed.lines.map((l, i) => (
-          <p key={i} data-active={i === activeIdx} className={cn('text-lg font-semibold leading-snug transition-all duration-300', !parsed.synced ? 'text-white/85' : i === activeIdx ? 'scale-[1.02] text-white' : i < activeIdx ? 'text-white/40' : 'text-white/55')}>{l.text || '♪'}</p>
-        ))}
+      <div ref={listRef} className="flex flex-col gap-1 px-1 pb-24 pt-2" onWheel={() => setFollow(false)} onTouchMove={() => setFollow(false)}>
+        {ly.parsed.lines.map((l, i) => {
+          const active = i === activeIdx;
+          const cls = cn('w-full rounded-lg px-2 py-1 text-left text-xl font-bold leading-snug transition-[color,transform,opacity,filter] duration-500 origin-left',
+            !synced ? 'text-white/85' : active ? 'scale-[1.03] text-white' : i < activeIdx ? 'text-white/35' : 'text-white/50 blur-[0.3px]');
+          return synced && l.time != null ? (
+            <button key={i} type="button" data-active={active} onClick={() => { p.seek(l.time!); setFollow(true); }} className={cn(cls, 'hover:bg-white/5 hover:text-white/90')}>{l.text || '♪'}</button>
+          ) : <p key={i} className={cls}>{l.text || '\u00a0'}</p>;
+        })}
       </div>
     </div>
   );
