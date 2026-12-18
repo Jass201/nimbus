@@ -51,9 +51,9 @@ YouTube Music has no official API for apps, so DAYSPACE uses YouTube's official 
 - **Signing in with Google** adds your playlists, liked videos and music search. This uses the YouTube Data API with read-only access.
 
 To enable sign-in:
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **YouTube Data API v3**.
-2. Configure the OAuth consent screen (External) and add yourself as a test user.
-3. Create an **OAuth client ID** of type *Web application*, and add your site's origin (for example `https://jass201.github.io`) under *Authorized JavaScript origins*.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **YouTube Data API v3** (search for it in the top bar).
+2. In **Google Auth Platform**, fill in **Branding** (app name, your email), and under **Audience** choose External and add yourself as a test user.
+3. Under **Clients → Create client**, choose *Web application* and add your site's origin (for example `https://jass201.github.io`) under *Authorized JavaScript origins*. Leave redirect URIs empty.
 4. Paste the client ID in **Settings → Integrations → YouTube Music**, or set it as the repository variable `VITE_GOOGLE_CLIENT_ID`. No client secret is used.
 
 Searches use your project's free daily quota (about 100 searches a day). The access token stays in this browser and is never synced.

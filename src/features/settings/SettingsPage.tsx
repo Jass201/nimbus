@@ -558,11 +558,13 @@ function YouTubeSettings() {
       <details className="rounded-lg bg-elevated p-3 text-xs text-muted [&_li]:mt-1">
         <summary className="cursor-pointer text-[13px] font-medium text-text">How to get a client ID (about 5 minutes)</summary>
         <ol className="mt-2 list-decimal pl-5">
-          <li>Open <a className="text-primary hover:underline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> and create a project.</li>
-          <li>Under “APIs &amp; Services → Library”, enable <b>YouTube Data API v3</b>.</li>
-          <li>Under “OAuth consent screen”, choose External, fill in the app name and your email, and add yourself as a test user.</li>
-          <li>Under “Credentials → Create credentials → OAuth client ID”, choose <b>Web application</b> and add this exact origin under “Authorized JavaScript origins”:<div className="mt-1 flex items-center gap-2"><code className="rounded bg-card px-2 py-1 text-text">{origin}</code><Button size="icon-xs" variant="subtle" aria-label="Copy origin" onClick={() => { navigator.clipboard.writeText(origin); toast('Copied'); }}><Copy /></Button></div></li>
-          <li>Copy the client ID here. No client secret is needed (and none should ever be put in the app).</li>
+          <li>Open <a className="text-primary hover:underline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> and create a project (or use an existing one).</li>
+          <li>Search for <b>YouTube Data API v3</b> in the top search bar, open it and click <b>Enable</b>.</li>
+          <li>Open <a className="text-primary hover:underline" href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform</a>. Under <b>Branding</b>, enter an app name and your email, then save.</li>
+          <li>Under <b>Audience</b>, choose External if asked, then add your Google account under <b>Test users</b>.</li>
+          <li>Under <b>Clients → Create client</b>, choose <b>Web application</b>. Under “Authorized JavaScript origins”, add this exact address (leave redirect URIs empty):<div className="mt-1 flex items-center gap-2"><code className="rounded bg-card px-2 py-1 text-text">{origin}</code><Button size="icon-xs" variant="subtle" aria-label="Copy origin" onClick={() => { navigator.clipboard.writeText(origin); toast('Copied'); }}><Copy /></Button></div></li>
+          <li>Click Create, copy the <b>Client ID</b> (it ends in .apps.googleusercontent.com) and paste it above. Ignore the client secret; it must never go in the app.</li>
+          <li>When you sign in, Google may say the app isn’t verified. That’s normal for a personal app in testing: click Continue. A new client can take 5–10 minutes before Google accepts it.</li>
         </ol>
         <p className="mt-2">Searches use your project’s free daily YouTube quota (about 100 searches a day). Browsing playlists uses very little.</p>
       </details>
