@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSettings } from '@/stores/settings';
 import { cn } from '@/lib/utils';
 import { useEffectiveBackground } from '@/stores/themeOverride';
-import { Sidebar } from './Sidebar';
+import { Sidebar, COLLAPSED_W, EXPANDED_W } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { QuickCapture } from './QuickCapture';
@@ -40,9 +40,24 @@ export function AppShell() {
   useIdleStandby();
   const topNav = navLayout === 'topbar' && !mobile;
 
-  const collapsed = sidebar === 'collapsed' ? true : sidebar === 'auto' ? tablet : sidebarCollapsed;
+  // In Auto mode a manual toggle holds until the window crosses the breakpoint again.
+  const [autoOverride, setAutoOverride] = useState<boolean | null>(null);
+  useEffect(() => setAutoOverride(null), [tablet, sidebar]);
+  const collapsed = sidebar === 'collapsed' ? true : sidebar === 'auto' ? (autoOverride ?? tablet) : sidebarCollapsed;
+  const toggleSidebar = useCallback(() => {
+    const s = useSettings.getState();
+    if (s.sidebar === 'auto') setAutoOverride(!collapsed);
+    else s.set({ sidebar: 'expanded', sidebarCollapsed: !collapsed });
+  }, [collapsed]);
+  // Ctrl/⌘ + B toggles the sidebar; the command palette sends the same event
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') { const el = e.target as HTMLElement; if (el.closest('.ProseMirror')) return; e.preventDefault(); toggleSidebar(); } };
+    const onEvt = () => toggleSidebar();
+    addEventListener('keydown', onKey); addEventListener('ds:toggle-sidebar', onEvt);
+    return () => { removeEventListener('keydown', onKey); removeEventListener('ds:toggle-sidebar', onEvt); };
+  }, [toggleSidebar]);
   // let fixed elements (mini player) know how wide the sidebar is
-  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav ? '0px' : collapsed ? '68px' : '232px'); }, [mobile, collapsed, topNav]);
+  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav ? '0px' : `${collapsed ? COLLAPSED_W : EXPANDED_W}px`); }, [mobile, collapsed, topNav]);
   useEffect(() => setDrawer(false), [location.pathname]);
 
   // Alt+1…7 jumps between sections
@@ -62,12 +77,12 @@ export function AppShell() {
       <MusicAmbience />
       <div className="relative z-[1] flex h-full overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-fg">Skip to content</a>
-        {!mobile && !topNav && <Sidebar collapsed={collapsed} />}
+        {!mobile && !topNav && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
         <AnimatePresence>
           {mobile && drawer && (
             <>
               <motion.div className="fixed inset-0 z-40 bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} />
-              <motion.div className="fixed inset-y-0 left-0 z-50" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: 'spring', stiffness: 400, damping: 40 }}>
+              <motion.div className="fixed inset-y-0 left-0 z-50" initial={{ x: -290 }} animate={{ x: 0 }} exit={{ x: -290 }} transition={{ type: 'spring', stiffness: 400, damping: 40 }}>
                 <Sidebar collapsed={false} mobile onNavigate={() => setDrawer(false)} />
               </motion.div>
             </>

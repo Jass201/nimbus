@@ -90,7 +90,7 @@ export function CommandPalette() {
 
               <Command.Group heading="Quick actions" className={groupCls}>
                 <Command.Item className={itemCls} onSelect={() => run(() => settings.set({ theme: settings.theme === 'light' ? 'dark' : 'light' }))}>{settings.theme === 'light' ? <Moon /> : <Sun />} Toggle light / dark mode</Command.Item>
-                <Command.Item className={itemCls} onSelect={() => run(() => settings.set({ sidebarCollapsed: !settings.sidebarCollapsed }))}><PanelLeft /> Toggle sidebar</Command.Item>
+                <Command.Item className={itemCls} onSelect={() => run(() => window.dispatchEvent(new Event('ds:toggle-sidebar')))}><PanelLeft /> Toggle sidebar</Command.Item>
                 <Command.Item className={itemCls} onSelect={() => run(() => { startPomo(); navigate('/apps/pomodoro'); })}><Target /> Start focus session</Command.Item>
                 {player.connected && <>
                   <Command.Item className={itemCls} onSelect={() => run(() => player.togglePlay())}>{player.state?.isPlaying ? <Pause /> : <Play />} {player.state?.isPlaying ? 'Pause music' : 'Play music'}</Command.Item>

@@ -44,6 +44,7 @@ export interface Settings {
   density: 'comfortable' | 'compact';
   sidebar: 'expanded' | 'collapsed' | 'auto';
   sidebarCollapsed: boolean;
+  sidebarPeek: boolean;
   animations: 'system' | 'full' | 'reduced';
   language: 'en';
   dateFormat: string;
@@ -91,6 +92,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   density: 'comfortable',
   sidebar: 'expanded',
   sidebarCollapsed: false,
+  sidebarPeek: true,
   animations: 'system',
   language: 'en',
   dateFormat: 'EEE, d MMM yyyy',
