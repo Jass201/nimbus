@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useSettings } from '@/stores/settings';
+import { useSettings, useDockSettings } from '@/stores/settings';
 import { cn } from '@/lib/utils';
 import { useEffectiveBackground } from '@/stores/themeOverride';
 import { Sidebar, COLLAPSED_W, EXPANDED_W } from './Sidebar';
-import { Dock, DOCK_SPACE } from './Dock';
+import { Dock, dockSpace } from './Dock';
 import { usePrefersReducedMotion } from '@/app/useTheme';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
@@ -41,6 +41,7 @@ const PAGE_VARIANTS = {
 
 export function AppShell() {
   const { sidebar, sidebarCollapsed, navLayout, contentWidth, pageTransition } = useSettings();
+  const dockCfg = useDockSettings();
   const outlet = useOutlet();
   const reduced = usePrefersReducedMotion();
   const background = useEffectiveBackground();
@@ -73,7 +74,7 @@ export function AppShell() {
     return () => { removeEventListener('keydown', onKey); removeEventListener('ds:toggle-sidebar', onEvt); };
   }, [toggleSidebar]);
   // let fixed elements (mini player) know how wide the sidebar is
-  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav || dock ? '0px' : `${collapsed ? COLLAPSED_W : EXPANDED_W}px`); document.documentElement.style.setProperty('--dock', dock ? `${DOCK_SPACE}px` : '0px'); }, [mobile, collapsed, topNav, dock]);
+  useEffect(() => { document.documentElement.style.setProperty('--sb', mobile || topNav || dock ? '0px' : `${collapsed ? COLLAPSED_W : EXPANDED_W}px`); const sp = dock ? dockSpace(dockCfg, mobile) : { b: 0, l: 0, r: 0 }; const st = document.documentElement.style; st.setProperty('--dock', `${sp.b}px`); st.setProperty('--dock-l', `${sp.l}px`); st.setProperty('--dock-r', `${sp.r}px`); }, [mobile, collapsed, topNav, dock, dockCfg.style, dockCfg.position, dockCfg.autoHide, dockCfg.size, dockCfg.labels]);
   useEffect(() => setDrawer(false), [location.pathname]);
 
   // Panorama: pages slide in from the side you're moving towards (by position in the menu)
@@ -128,7 +129,7 @@ export function AppShell() {
             </>
           )}
         </AnimatePresence>
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col" style={{ paddingLeft: 'var(--dock-l, 0px)', paddingRight: 'var(--dock-r, 0px)' }}>
           <Topbar onMenu={() => setDrawer(true)} mobile={mobile} topNav={topNav} brand={dock} />
           <main id="main" className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-2 md:px-7" style={{ paddingBottom: 'calc(8rem + var(--dock, 0px))' }} tabIndex={-1}>
             <AnimatePresence mode={mode === 'panorama' ? 'popLayout' : 'sync'} initial={false} custom={dir}>

@@ -9,6 +9,7 @@ import { useDashboards } from '@/stores/dashboards';
 import { useSpotifyProfile } from '@/features/music/spotify/hooks';
 import { NAV } from './nav';
 import { Logo } from './Logo';
+import { NavIcon } from './navIcons';
 
 export const EXPANDED_W = 240;
 export const COLLAPSED_W = 72;
@@ -60,6 +61,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, mobile }: Props) {
 
 function SidebarBody({ open, onToggle, onNavigate, mobile, collapsedPinned }: { open: boolean; onToggle?: () => void; onNavigate?: () => void; mobile?: boolean; collapsedPinned?: boolean }) {
   const name = useSettings(s => s.profileName);
+  const menuIcons = useSettings(s => s.menuIcons);
   const emoji = useSettings(s => s.profileEmoji);
   const { dashboards, activeId, setActive } = useDashboards();
   const navigate = useNavigate();
@@ -112,7 +114,7 @@ function SidebarBody({ open, onToggle, onNavigate, mobile, collapsedPinned }: { 
                 {isActive && <motion.span layoutId={pillId} className="absolute inset-0 rounded-lg bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]" transition={{ type: 'spring', stiffness: 500, damping: 40 }} aria-hidden>
                   <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
                 </motion.span>}
-                <item.icon className={cn('relative size-[18px] shrink-0 transition-[color,transform] duration-200 group-hover:scale-105', isActive && 'text-primary')} />
+                {menuIcons === 'minimal' ? <item.icon className={cn('relative size-[18px] shrink-0 transition-[color,transform] duration-200 group-hover:scale-105', isActive && 'text-primary')} /> : <NavIcon id={item.to} icon={item.icon} theme={menuIcons} size={22} active={isActive} className="relative -mx-0.5 transition-transform duration-200 group-hover:scale-110" />}
                 {label(item.label)}
                 {open && <span className="relative hidden text-[10px] text-transparent transition-colors group-hover:text-muted lg:block" aria-hidden>Alt {item.key}</span>}
               </NavLink>
@@ -149,7 +151,7 @@ function SidebarBody({ open, onToggle, onNavigate, mobile, collapsedPinned }: { 
           <Tooltip content={item.label} side="right" disabled={open}>
             <NavLink to={item.to} data-nav onClick={onNavigate} aria-current={isActive ? 'page' : undefined} className={cn(itemCls, 'mt-3', isActive ? 'text-text' : 'hover:bg-hover')}>
               {isActive && <motion.span layoutId={pillId} className="absolute inset-0 rounded-lg bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]" aria-hidden><span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" /></motion.span>}
-              <item.icon className={cn('relative size-[18px] shrink-0 transition-transform duration-300 group-hover:rotate-45', isActive && 'text-primary')} />
+              {menuIcons === 'minimal' ? <item.icon className={cn('relative size-[18px] shrink-0 transition-transform duration-300 group-hover:rotate-45', isActive && 'text-primary')} /> : <NavIcon id={item.to} icon={item.icon} theme={menuIcons} size={22} active={isActive} className="relative -mx-0.5" />}
               {label(item.label)}
             </NavLink>
           </Tooltip>

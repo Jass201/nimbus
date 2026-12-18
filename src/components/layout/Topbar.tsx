@@ -9,6 +9,7 @@ import { startStandby } from '@/features/standby/Standby';
 import { NotificationCenter } from './NotificationCenter';
 import { Logo } from './Logo';
 import { NAV } from './nav';
+import { NavIcon } from './navIcons';
 
 export const openPalette = () => window.dispatchEvent(new CustomEvent('ds:palette'));
 export const openCapture = (kind?: 'task' | 'note' | 'reminder') => window.dispatchEvent(new CustomEvent('ds:capture', { detail: kind }));
@@ -24,6 +25,7 @@ export function Topbar({ onMenu, mobile, topNav, brand }: { onMenu: () => void; 
   const set = useSettings(s => s.set);
   const name = useSettings(s => s.profileName);
   const emoji = useSettings(s => s.profileEmoji);
+  const menuIcons = useSettings(s => s.menuIcons);
   const isLight = theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
   const initials = (name || 'You').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
 
@@ -46,7 +48,7 @@ export function Topbar({ onMenu, mobile, topNav, brand }: { onMenu: () => void; 
                     <NavLink to={n.to} end={n.to === '/'} aria-label={n.label} aria-current={active ? 'page' : undefined}
                       className={cn('relative flex h-8 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-200 @min-[1080px]:px-3', active ? 'text-text' : 'text-muted hover:text-text')}>
                       {active && <motion.span layoutId="top-nav-pill" className="absolute inset-0 rounded-lg border border-border bg-card shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 40 }} aria-hidden />}
-                      <n.icon className={cn('relative size-4 shrink-0', active && 'text-primary')} />
+                      {menuIcons === 'minimal' ? <n.icon className={cn('relative size-4 shrink-0', active && 'text-primary')} /> : <NavIcon id={n.to} icon={n.icon} theme={menuIcons} size={20} active={active} className="relative" />}
                       <span className="relative hidden whitespace-nowrap @min-[1080px]:inline">{n.label}</span>
                     </NavLink>
                   </Tooltip>

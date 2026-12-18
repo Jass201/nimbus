@@ -3,7 +3,7 @@ import { NavLink, useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
 import { set as idbSet, del as idbDel, get as idbGet, keys as idbKeys, delMany as idbDelMany } from 'idb-keyval';
-import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3, Layers, Moon, Disc3 } from 'lucide-react';
+import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3, Layers, Moon, Disc3, PanelsTopLeft, ChevronUp, ChevronDown, PanelLeft, PanelBottom, Minus as MinusIcon } from 'lucide-react';
 import { THEMES, STYLES, FONTS, themeById } from '@/app/themes';
 import { startStandby } from '@/features/standby/Standby';
 import { toast } from 'sonner';
@@ -12,7 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { Card, Select, Switch, Segmented, Badge, Spinner, Slider } from '@/components/ui/misc';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
-import { useSettings, useStandbySettings, ACCENTS } from '@/stores/settings';
+import { useSettings, useStandbySettings, useDockSettings, DOCK_DEFAULTS, ACCENTS, type DockSettings } from '@/stores/settings';
+import { NavIcon, DOCK_ITEMS, ITEM_COLORS, type IconTheme } from '@/components/layout/navIcons';
+import { NAV } from '@/components/layout/nav';
 import { useDashboards } from '@/stores/dashboards';
 import { useCalendar } from '@/stores/calendar';
 import { cn, downloadFile } from '@/lib/utils';
@@ -31,6 +33,7 @@ import { useDynamicColor } from '@/stores/dynamicColor';
 const SECTIONS = [
   { id: 'general', label: 'General', icon: User },
   { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'navigation', label: 'Navigation', icon: PanelsTopLeft },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'standby', label: 'Standby', icon: MonitorPause },
   { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -54,6 +57,7 @@ export default function SettingsPage() {
         <div key={section} className="ds-stagger flex min-w-0 max-w-3xl flex-1 flex-col gap-4">
           {section === 'general' && <General />}
           {section === 'appearance' && <Appearance />}
+          {section === 'navigation' && <NavigationSettings />}
           {section === 'dashboard' && <DashboardSettings />}
           {section === 'standby' && <StandbySettings />}
           {section === 'notifications' && <Notifications />}
@@ -181,10 +185,7 @@ function Appearance() {
       </Section>
 
       <Section title="Layout & type">
-        <Row label="Navigation" hint="Dock is an Apple-style bar at the bottom; it becomes a tab bar on phones."><Segmented value={s.navLayout} onChange={v => s.set({ navLayout: v })} options={[{ value: 'sidebar', label: 'Sidebar' }, { value: 'topbar', label: 'Top bar' }, { value: 'dock', label: 'Dock' }]} /></Row>
-        <Row label="Page transitions" hint="Panorama slides pages sideways in the direction you move, with the background drifting behind."><Segmented value={s.pageTransition} onChange={v => s.set({ pageTransition: v })} options={[{ value: 'panorama', label: 'Panorama' }, { value: 'fade', label: 'Fade' }, { value: 'none', label: 'None' }]} /></Row>
-        {s.navLayout === 'sidebar' && <Row label="Sidebar" hint="Auto collapses on narrower windows. Toggle any time with Ctrl/⌘ + B."><Segmented value={s.sidebar} onChange={v => s.set({ sidebar: v, sidebarCollapsed: v === 'collapsed' })} options={[{ value: 'expanded', label: 'Expanded' }, { value: 'collapsed', label: 'Collapsed' }, { value: 'auto', label: 'Auto' }]} /></Row>}
-        {s.navLayout === 'sidebar' && <Row label="Open collapsed sidebar on hover" hint="Rest the pointer on the icons to slide it open over the page."><Switch checked={s.sidebarPeek} onCheckedChange={v => s.set({ sidebarPeek: v })} aria-label="Open collapsed sidebar on hover" /></Row>}
+        <Row label="Navigation, dock & transitions" hint="Sidebar, top bar or dock, icon themes, placement and more."><Button size="sm" variant="secondary" asChild><NavLink to="/settings/navigation">Open</NavLink></Button></Row>
         <Row label="Cards"><Segmented value={s.cardStyle} onChange={v => s.set({ cardStyle: v })} options={[{ value: 'bordered', label: 'Bordered' }, { value: 'flat', label: 'Flat' }, { value: 'elevated', label: 'Raised' }, { value: 'outline', label: 'Outline' }]} /></Row>
         <Row label="Corners"><Segmented value={s.radius} onChange={v => s.set({ radius: v })} options={[{ value: 'sharp', label: 'Sharp' }, { value: 'default', label: 'Default' }, { value: 'round', label: 'Round' }]} /></Row>
         <Row label="Font"><Select value={s.font} onValueChange={v => s.set({ font: v as typeof s.font })} options={FONTS.map(f => ({ value: f.id, label: <span style={{ fontFamily: f.stack }}>{f.name}</span> }))} ariaLabel="Font" className="w-44" /></Row>
@@ -244,6 +245,134 @@ function DynamicPreview() {
         <p className="truncate text-xs text-muted">{track ? (colors ? 'Colours taken from this cover' : 'Reading colours…') : player.provider === 'youtube' ? 'Play something with YouTube to see it change' : player.connected ? 'Play something on Spotify to see it change' : 'Connect Spotify under Integrations to use this'}</p>
       </div>
       {colors && <div className="flex gap-1">{colors.map((c, i) => <span key={i} className="size-5 rounded-full border border-border" style={{ background: c }} />)}</div>}
+    </div>
+  );
+}
+
+const ICON_THEMES: { value: IconTheme; label: string }[] = [
+  { value: 'colorful', label: 'Colourful' }, { value: 'accent', label: 'Accent' }, { value: 'tinted', label: 'Tinted' }, { value: 'mono', label: 'Mono' }, { value: 'minimal', label: 'Minimal' },
+];
+const SAMPLE = NAV.slice(0, 4);
+
+function IconThemePicker({ value, onChange, label }: { value: IconTheme; onChange: (v: IconTheme) => void; label: string }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label={label}>
+      {ICON_THEMES.map(o => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+          className={cn('flex flex-col items-center gap-2 rounded-xl border p-2.5 text-xs transition-[border-color,transform] duration-200 hover:-translate-y-0.5', value === o.value ? 'border-primary bg-primary/5 text-text ring-2 ring-primary/25' : 'border-border text-muted hover:text-text')}>
+          <span className="flex gap-1">{SAMPLE.map((n, i) => <NavIcon key={n.to} id={n.to} icon={n.icon} theme={o.value} size={22} active={i === 0} className={o.value === 'minimal' && i !== 0 ? 'text-muted' : undefined} />)}</span>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function LayoutCard({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" role="radio" aria-checked={active} aria-label={label} onClick={onClick}
+      className={cn('rounded-xl border p-2 text-left transition-[border-color,transform] duration-200 hover:-translate-y-0.5', active ? 'border-primary ring-2 ring-primary/25' : 'border-border hover:border-muted/60')}>
+      <div className="relative h-20 overflow-hidden rounded-lg bg-bg">{children}</div>
+      <p className="mt-2 flex items-center justify-between text-[13px] font-semibold">{label}{active && <Check className="size-3.5 text-primary" />}</p>
+    </button>
+  );
+}
+
+const tileColors = ['/', '/calendar', '/tasks', '/notes', '/music'].map(k => ITEM_COLORS[k][0]);
+
+function NavigationSettings() {
+  const s = useSettings();
+  const dock = useDockSettings();
+  const setDock = (p: Partial<DockSettings>) => s.set({ dock: { ...dock, ...p } });
+  const usingDock = s.navLayout === 'dock';
+  const winBar = (pos: 'bottom' | 'left') => <div className={cn('absolute flex items-center justify-center gap-1 bg-sidebar', pos === 'bottom' ? 'inset-x-0 bottom-0 h-3' : 'inset-y-0 left-0 w-3 flex-col')}>{tileColors.slice(0, 4).map(c => <span key={c} className="size-1.5 rounded-[2px]" style={{ background: c }} />)}</div>;
+  return (
+    <>
+      <Section title="Layout" description="How you move around DAYSPACE. Phones always get a compact version.">
+        <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Navigation layout">
+          <LayoutCard active={s.navLayout === 'sidebar'} label="Sidebar" onClick={() => s.set({ navLayout: 'sidebar' })}><div className="absolute inset-y-0 left-0 w-5 bg-sidebar p-1"><div className="flex flex-col gap-1">{tileColors.slice(0, 4).map((c, i) => <span key={c} className={cn('h-1.5 rounded-sm', i === 0 ? 'bg-primary/70' : 'bg-border')} />)}</div></div></LayoutCard>
+          <LayoutCard active={s.navLayout === 'topbar'} label="Top bar" onClick={() => s.set({ navLayout: 'topbar' })}><div className="absolute inset-x-0 top-0 flex h-4 items-center gap-1 bg-sidebar px-1.5">{tileColors.slice(0, 4).map((c, i) => <span key={c} className={cn('h-1.5 w-4 rounded-sm', i === 0 ? 'bg-primary/70' : 'bg-border')} />)}</div></LayoutCard>
+          <LayoutCard active={usingDock} label="Dock" onClick={() => s.set({ navLayout: 'dock' })}><div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-md bg-sidebar p-1">{tileColors.map(c => <span key={c} className="size-2.5 rounded-[3px]" style={{ background: c }} />)}</div></LayoutCard>
+        </div>
+      </Section>
+
+      {!usingDock && (
+        <Section title="Menu icons" description="How the icons in the sidebar and top bar look.">
+          <IconThemePicker value={s.menuIcons} onChange={v => s.set({ menuIcons: v })} label="Menu icon theme" />
+        </Section>
+      )}
+
+      {s.navLayout === 'sidebar' && (
+        <Section title="Sidebar">
+          <Row label="Behaviour" hint="Auto collapses on narrower windows. Toggle any time with Ctrl/⌘ + B."><Segmented value={s.sidebar} onChange={v => s.set({ sidebar: v, sidebarCollapsed: v === 'collapsed' })} options={[{ value: 'expanded', label: 'Expanded' }, { value: 'collapsed', label: 'Collapsed' }, { value: 'auto', label: 'Auto' }]} /></Row>
+          <Row label="Open collapsed sidebar on hover" hint="Rest the pointer on the icons to slide it open over the page."><Switch checked={s.sidebarPeek} onCheckedChange={v => s.set({ sidebarPeek: v })} aria-label="Open collapsed sidebar on hover" /></Row>
+        </Section>
+      )}
+
+      <Section title="Dock" description={usingDock ? 'Changes show on the dock right away.' : 'These apply when the Dock layout is selected.'}>
+        {!usingDock && <div><Button size="sm" onClick={() => s.set({ navLayout: 'dock' })}><PanelBottom /> Use the Dock</Button></div>}
+        <div>
+          <p className="mb-2 text-sm">Style</p>
+          <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Dock style">
+            <LayoutCard active={dock.style === 'mac'} label="macOS" onClick={() => setDock({ style: 'mac' })}>
+              <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-end gap-0.5 rounded-md border border-border bg-sidebar p-1">{tileColors.map((c, i) => <span key={c} className="rounded-[3px]" style={{ background: c, width: i === 2 ? 14 : 10, height: i === 2 ? 14 : 10 }} />)}</div>
+            </LayoutCard>
+            <LayoutCard active={dock.style === 'windows'} label="Windows" onClick={() => setDock({ style: 'windows' })}>{winBar('bottom')}</LayoutCard>
+            <LayoutCard active={dock.style === 'minimal'} label="Minimal" onClick={() => setDock({ style: 'minimal' })}>
+              <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1 rounded-full border border-border bg-sidebar px-2 py-1">{tileColors.slice(0, 4).map((c, i) => <span key={c} className={cn('size-1.5 rounded-full', i === 0 ? 'bg-primary' : 'bg-muted')} />)}</div>
+            </LayoutCard>
+          </div>
+        </div>
+        <Row label="Position"><Segmented value={dock.position} onChange={v => setDock({ position: v })} options={[{ value: 'bottom', label: <span className="flex items-center gap-1.5"><PanelBottom className="size-3.5" />Bottom</span> }, { value: 'left', label: <span className="flex items-center gap-1.5"><PanelLeft className="size-3.5" />Left</span> }, { value: 'right', label: <span className="flex items-center gap-1.5"><PanelLeft className="size-3.5 -scale-x-100" />Right</span> }]} /></Row>
+        <Row label="Auto-hide" hint="Tucks the dock away until you move the pointer to that edge of the screen."><Switch checked={dock.autoHide} onCheckedChange={v => setDock({ autoHide: v })} aria-label="Auto-hide dock" /></Row>
+        <div><p className="mb-2 text-sm">Icon theme</p><IconThemePicker value={dock.iconTheme} onChange={v => setDock({ iconTheme: v })} label="Dock icon theme" /></div>
+        <Row label="Icon size" hint={`${dock.size}px`}><Slider value={[dock.size]} min={32} max={64} step={2} onValueChange={([v]) => setDock({ size: v })} className="w-44" aria-label="Dock icon size" /></Row>
+        {dock.style === 'mac' && <Row label="Magnification" hint={dock.magnify ? `${dock.magnify}%` : 'Off'}><Slider value={[dock.magnify]} min={0} max={100} step={5} onValueChange={([v]) => setDock({ magnify: v })} className="w-44" aria-label="Dock magnification" /></Row>}
+        {dock.style !== 'windows' && <Row label="Labels"><Segmented value={dock.labels} onChange={v => setDock({ labels: v })} options={[{ value: 'hover', label: 'On hover' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }]} /></Row>}
+        <Row label="Open page indicator"><Segmented value={dock.indicator} onChange={v => setDock({ indicator: v })} options={[{ value: 'dot', label: 'Dot' }, { value: 'line', label: 'Line' }, { value: 'none', label: 'None' }]} /></Row>
+        {dock.style === 'windows' && <>
+          <Row label="Alignment"><Segmented value={dock.align} onChange={v => setDock({ align: v })} options={[{ value: 'center', label: 'Centre' }, { value: 'start', label: dock.position === 'bottom' ? 'Left' : 'Top' }]} /></Row>
+          <Row label="Clock and date"><Switch checked={dock.showClock} onCheckedChange={v => setDock({ showClock: v })} aria-label="Show clock in taskbar" /></Row>
+        </>}
+        <Row label="Dashboards in the dock" hint="Adds a tile for each dashboard."><Switch checked={dock.dashboards} onCheckedChange={v => setDock({ dashboards: v })} aria-label="Show dashboards in the dock" /></Row>
+        <DockItemsEditor dock={dock} setDock={setDock} />
+        <div><Button size="sm" variant="ghost" onClick={() => s.set({ dock: DOCK_DEFAULTS })}><RotateCcw /> Reset dock</Button></div>
+      </Section>
+
+      <Section title="Page transitions">
+        <Row label="When switching pages" hint="Panorama slides pages sideways in the direction you move, with the background drifting behind."><Segmented value={s.pageTransition} onChange={v => s.set({ pageTransition: v })} options={[{ value: 'panorama', label: 'Panorama' }, { value: 'fade', label: 'Fade' }, { value: 'none', label: 'None' }]} /></Row>
+      </Section>
+    </>
+  );
+}
+
+function DockItemsEditor({ dock, setDock }: { dock: DockSettings; setDock: (p: Partial<DockSettings>) => void }) {
+  const order = dock.items;
+  const hidden = [...DOCK_ITEMS.map(i => i.id).filter(id => !order.includes(id)), ...(order.includes('divider') ? [] : ['divider'])];
+  const move = (i: number, d: number) => { const n = [...order]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setDock({ items: n }); };
+  const meta = (id: string) => id === 'divider' ? { label: 'Divider', icon: MinusIcon } : DOCK_ITEMS.find(x => x.id === id)!;
+  const row = (id: string, i: number | null) => {
+    const m = meta(id);
+    return (
+      <li key={`${id}-${i ?? 'h'}`} className={cn('flex items-center gap-3 rounded-lg px-2 py-1.5', i === null ? 'opacity-60' : 'bg-elevated')}>
+        {id === 'divider' ? <span className="grid size-6 place-items-center text-muted"><MinusIcon className="size-4" /></span> : <NavIcon id={id} icon={m.icon} theme={dock.iconTheme} size={24} />}
+        <span className="flex-1 text-[13px]">{m.label}</span>
+        {i !== null && <>
+          <Button size="icon-xs" variant="subtle" aria-label={`Move ${m.label} ${dock.position === 'bottom' ? 'left' : 'up'}`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp /></Button>
+          <Button size="icon-xs" variant="subtle" aria-label={`Move ${m.label} ${dock.position === 'bottom' ? 'right' : 'down'}`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><ChevronDown /></Button>
+        </>}
+        <Switch checked={i !== null} aria-label={`Show ${m.label} in the dock`} onCheckedChange={v => setDock({ items: v ? [...order, id] : order.filter((_, k) => k !== i) })} />
+      </li>
+    );
+  };
+  return (
+    <div>
+      <p className="mb-1 text-sm">Items</p>
+      <p className="mb-2 text-xs text-muted">Turn items on or off and change their order. The first item appears {dock.position === 'bottom' ? 'on the left' : 'at the top'}.</p>
+      <ul className="flex flex-col gap-1" aria-label="Dock items">
+        {order.map((id, i) => row(id, i))}
+        {hidden.map(id => row(id, null))}
+      </ul>
     </div>
   );
 }

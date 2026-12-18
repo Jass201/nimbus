@@ -1,7 +1,22 @@
 import { createPersisted } from './persist';
 import type { CardStyle, RadiusStyle, NavLayout, FontId, SurfaceKey } from '@/app/themes';
+import type { IconTheme } from '@/components/layout/navIcons';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
+export interface DockSettings {
+  style: 'mac' | 'windows' | 'minimal';
+  position: 'bottom' | 'left' | 'right';
+  autoHide: boolean;
+  iconTheme: IconTheme;
+  size: number;
+  magnify: number;
+  labels: 'hover' | 'always' | 'never';
+  indicator: 'dot' | 'line' | 'none';
+  align: 'center' | 'start';
+  showClock: boolean;
+  dashboards: boolean;
+  items: string[];
+}
 export interface StandbySettings {
   enabled: boolean;
   idleMinutes: number;
@@ -46,6 +61,8 @@ export interface Settings {
   sidebarCollapsed: boolean;
   sidebarPeek: boolean;
   pageTransition: 'panorama' | 'fade' | 'none';
+  menuIcons: IconTheme;
+  dock: DockSettings;
   animations: 'system' | 'full' | 'reduced';
   language: 'en';
   dateFormat: string;
@@ -63,6 +80,11 @@ export interface Settings {
   set: (patch: Partial<Omit<Settings, 'set' | 'reset'>>) => void;
   reset: () => void;
 }
+
+export const DOCK_DEFAULTS: DockSettings = { style: 'mac', position: 'bottom', autoHide: false, iconTheme: 'colorful', size: 46, magnify: 60, labels: 'hover', indicator: 'dot', align: 'center', showClock: true, dashboards: false, items: ['/', '/calendar', '/tasks', '/notes', '/music', '/apps', 'divider', 'search', 'standby', '/settings'] };
+/** Stored dock settings merged over defaults. */
+export const useDockSettings = () => ({ ...DOCK_DEFAULTS, ...useSettings(s => s.dock) });
+export const getDockSettings = () => ({ ...DOCK_DEFAULTS, ...useSettings.getState().dock });
 
 export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, video: 'featured', background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
 /** Stored standby settings merged over defaults, so older saves gain new options. */
@@ -95,6 +117,8 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   sidebarCollapsed: false,
   sidebarPeek: true,
   pageTransition: 'panorama',
+  menuIcons: 'minimal',
+  dock: DOCK_DEFAULTS,
   animations: 'system',
   language: 'en',
   dateFormat: 'EEE, d MMM yyyy',

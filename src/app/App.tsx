@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import { useSettings } from '@/stores/settings';
+import { useSettings, useDockSettings } from '@/stores/settings';
 import { MotionConfig } from 'framer-motion';
 import { TooltipProvider } from '@/components/ui/misc';
 import { AppShell } from '@/components/layout/AppShell';
@@ -25,7 +25,9 @@ const queryClient = new QueryClient({
 export function App() {
   useThemeEffect();
   const reduced = usePrefersReducedMotion();
-  const toastOffset = useSettings(s => s.navLayout) === 'dock' ? 188 : 96;
+  const navLayout = useSettings(s => s.navLayout);
+  const dockCfg = useDockSettings();
+  const toastOffset = navLayout === 'dock' && dockCfg.position === 'bottom' && !dockCfg.autoHide ? 188 : 96;
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={{ type: 'spring', stiffness: 520, damping: 42 }}>
     <QueryClientProvider client={queryClient}>

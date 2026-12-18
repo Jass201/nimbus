@@ -17,7 +17,7 @@ export function MiniPlayer() {
   const pct = t ? (pos / t.durationMs) * 100 : 0;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--dock,0px)] z-30 flex justify-center px-3 pb-3 md:pl-[calc(var(--sb,0px)+12px)]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--dock,0px)] z-30 flex justify-center px-3 pb-3 md:pl-[calc(var(--sb,0px)+var(--dock-l,0px)+12px)] md:pr-[calc(var(--dock-r,0px)+12px)]">
       <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 30, delay: 0.15 }} className="pointer-events-auto relative w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-[color-mix(in_srgb,var(--card)_94%,transparent)] shadow-2xl shadow-black/40 backdrop-blur">
         {/* thin progress line on mobile */}
         <div className="absolute inset-x-0 top-0 h-0.5 bg-border md:hidden"><div className="h-full bg-primary transition-[width] duration-1000 ease-linear" style={{ width: `${pct}%` }} /></div>
