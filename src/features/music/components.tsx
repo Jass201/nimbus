@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, VolumeX, MonitorSpeaker, Laptop, Smartphone, Speaker, Music2, ListPlus, Check, RefreshCw, Plug } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, VolumeX, MonitorSpeaker, Laptop, Smartphone, Speaker, Music2, ListPlus, Check, RefreshCw, Plug, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger, Slider, Tooltip, Spinner } from '@/components/ui/misc';
 import { cn, formatDuration } from '@/lib/utils';
 import { usePlayer, useProgress } from './player';
@@ -217,5 +218,18 @@ export function MusicServiceSwitch({ className }: { className?: string }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/** Search box that opens the music search page with the query. */
+export function MusicSearchBar({ className, placeholder = 'Search songs, artists and albums' }: { className?: string; placeholder?: string }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  return (
+    <form role="search" className={cn('relative', className)} onSubmit={e => { e.preventDefault(); if (q.trim()) navigate(`/music/search?q=${encodeURIComponent(q.trim())}`); }}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <Input value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} className="h-11 pl-9 pr-20" aria-label="Search music" />
+      <Button type="submit" size="xs" variant="secondary" className="absolute right-2 top-1/2 -translate-y-1/2" disabled={!q.trim()}>Search</Button>
+    </form>
   );
 }

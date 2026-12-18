@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Route, Routes, useParams, Link, useNavigate } from 'react-router-dom';
+import { NavLink, Route, Routes, useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, Play, Heart, Clock, Shuffle, ChevronRight, Music2, Library, House } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -13,7 +13,7 @@ import { useSettings } from '@/stores/settings';
 import { usePlayer, useExpandedPlayer } from './player';
 import { usePalette } from './color';
 import { bestImage, useAlbum, useArtist, usePlaylist, usePlaylistItems, usePlaylists, useRecentlyPlayed, useSavedAlbums, useSavedTracks, useSearch, useSpotifyConnected, useSpotifyProfile, useTop } from './spotify/hooks';
-import { MusicServiceSwitch, Artwork, ConnectSpotify, MediaCard, TrackRow, TransportControls, ProgressBar, LikeButton, DeviceLabel } from './components';
+import { MusicSearchBar, MusicServiceSwitch, Artwork, ConnectSpotify, MediaCard, TrackRow, TransportControls, ProgressBar, LikeButton, DeviceLabel } from './components';
 import type { SpTrack } from './spotify/types';
 import { YouTubeMusicPage, YouTubeMusicNav } from './youtube/YouTubeMusicPage';
 import { YouTubeSlot } from './youtube/Surface';
@@ -130,7 +130,10 @@ function MusicHome() {
 
   return (
     <div>
-      <h2 className="mb-5 text-2xl font-semibold">{greeting()}{name ? `, ${name}` : ''}</h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold">{greeting()}{name ? `, ${name}` : ''}</h2>
+        <MusicSearchBar className="w-full max-w-md" />
+      </div>
       <Shelf title="Recently played" to="/music/history" loading={recent.isLoading} error={recent.error}>
         {recentAlbums.length ? <div className={grid}>{recentAlbums.map(i => <MediaCard key={i.track.album.id} to={`/music/album/${i.track.album.id}`} images={i.track.album.images} title={i.track.album.name} subtitle={i.track.artists.map(a => a.name).join(', ')} onPlay={() => p.playContext(i.track.album.uri, { uri: i.track.uri })} />)}</div>
           : <EmptyState icon={Clock} title="No listening history yet" />}
@@ -172,9 +175,13 @@ function ForYou({ artistNames }: { artistNames: string[] }) {
 }
 
 function SearchView() {
-  const [q, setQ] = useState('');
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => { const t = setTimeout(() => setDebounced(q), 350); return () => clearTimeout(t); }, [q]);
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') ?? '');
+  const [debounced, setDebounced] = useState(q);
+  useEffect(() => { const t = setTimeout(() => { setDebounced(q); setParams(q.trim() ? { q: q.trim() } : {}, { replace: true }); }, 350); return () => clearTimeout(t); }, [q, setParams]);
+  // a new search from elsewhere (search bar, command palette) while this page is open
+  const urlQ = params.get('q') ?? '';
+  useEffect(() => { setQ(cur => (cur.trim() === urlQ ? cur : urlQ)); }, [urlQ]);
   const res = useSearch(debounced);
   const p = usePlayer();
   const tracks = res.data?.tracks?.items ?? [];

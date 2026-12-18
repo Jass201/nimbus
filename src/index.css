@@ -234,3 +234,13 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 .cards-elevated .ds-card.w-bar { box-shadow: inset 3px 0 0 var(--w), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 28px -14px rgb(0 0 0 / 0.55); }
 .ds-card.w-transparent { background: transparent; border-color: transparent; box-shadow: none; }
 .ds-card.w-transparent:hover { border-color: var(--border); }
+
+/* ---------------- Music ambience ---------------- */
+@property --amb1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --amb2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+.ds-ambience { overflow: hidden; transition: opacity 1.4s ease, --amb1 1.8s ease, --amb2 1.8s ease; }
+.ds-ambience::before, .ds-ambience::after { content: ""; position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%; filter: blur(110px); will-change: transform; }
+.ds-ambience::before { background: radial-gradient(circle, var(--amb1), transparent 68%); top: -28vmax; right: -18vmax; animation: ds-drift-b 30s ease-in-out infinite alternate; }
+.ds-ambience::after { background: radial-gradient(circle, var(--amb2), transparent 68%); bottom: -32vmax; left: -20vmax; animation: ds-drift-a 36s ease-in-out infinite alternate; }
+:root.light .ds-ambience::before, :root.light .ds-ambience::after { opacity: 0.7; }
+.reduce-motion .ds-ambience::before, .reduce-motion .ds-ambience::after { animation: none; }

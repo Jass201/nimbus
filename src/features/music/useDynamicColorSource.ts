@@ -7,6 +7,8 @@ import { extractPalette } from './color';
 /** Feeds the album colours of the current track into the dynamic colour store. */
 export function useDynamicColorSource() {
   const mode = useSettings(s => s.dynamicColor);
+  const ambience = useSettings(s => s.ambience);
+  const wanted = mode !== 'off' || ambience;
   const player = usePlayer();
   const images = player.state?.track?.album.images ?? [];
   // a small image is enough for colour extraction
@@ -14,10 +16,10 @@ export function useDynamicColorSource() {
 
   useEffect(() => {
     const set = useDynamicColor.getState().set;
-    if (mode === 'off' || !url) { set(null); return; }
+    if (!wanted || !url) { set(null); return; }
     let alive = true;
     // keep the previous colours until the new cover has been read, so there's no flash between songs
     extractPalette(url).then(p => { if (alive && p.vivid) set(p.vivid); }).catch(() => {});
     return () => { alive = false; };
-  }, [mode, url]);
+  }, [wanted, url]);
 }

@@ -12,6 +12,7 @@ export interface StandbySettings {
   showEvents: boolean;
   showMusic: boolean;
   showLyrics: boolean;
+  video: 'featured' | 'corner';
   background: 'app' | 'theme' | 'black' | 'gradient' | 'aurora' | 'image' | 'artwork';
   brightness: number;
   imageDim: number;
@@ -25,6 +26,8 @@ export interface Settings {
   accent: string;
   secondaryAccent: string;
   dynamicColor: 'off' | 'accent' | 'tint';
+  ambience: boolean;
+  ambienceStrength: number;
   onlineLyrics: boolean;
   musicProvider: 'spotify' | 'youtube';
   googleClientId: string;
@@ -59,7 +62,7 @@ export interface Settings {
   reset: () => void;
 }
 
-export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
+export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, video: 'featured', background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
 /** Stored standby settings merged over defaults, so older saves gain new options. */
 export const useStandbySettings = () => ({ ...STANDBY_DEFAULTS, ...useSettings(s => s.standby) });
 
@@ -70,6 +73,8 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   accent: '#9585F5',
   secondaryAccent: '#729CF5',
   dynamicColor: 'off',
+  ambience: false,
+  ambienceStrength: 45,
   onlineLyrics: true,
   musicProvider: 'spotify',
   googleClientId: '',

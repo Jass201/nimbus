@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Play, Search, Link2, ListMusic, Heart, History, LogIn, ExternalLink, House, Shuffle, ListPlus, KeyRound } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -13,10 +13,10 @@ import { useYtLikesId, useYtPlaylistItems, useYtPlaylists, useYtSearch, type YtV
 import { useYtHistory } from './history';
 import { parseYouTubeLink, thumb } from './util';
 import { ytTitleCache } from './player';
+import { useLocalYtSearch } from './localSearch';
+import { MusicSearchBar } from '../components';
 
 export function YouTubeMusicNav() {
-  const status = useGoogleStatus();
-  if (status !== 'connected') return null;
   return (
     <nav className="flex gap-1 rounded-lg bg-elevated p-1" aria-label="YouTube Music sections">
       {([['/music', 'Home', House], ['/music/search', 'Search', Search]] as const).map(([to, label, Icon]) => (
@@ -95,6 +95,7 @@ function Home() {
   const likesId = useYtLikesId();
   return (
     <div className="flex flex-col gap-6">
+      <MusicSearchBar placeholder={status === 'connected' ? 'Search songs on YouTube and in your library' : 'Search songs you’ve played'} />
       <LinkPlayer />
       {status !== 'connected' && <ConnectGoogle />}
       {status === 'connected' && (
@@ -197,22 +198,37 @@ function PlaylistView() {
 
 function SearchView() {
   const status = useGoogleStatus();
-  const [q, setQ] = useState('');
-  const [submitted, setSubmitted] = useState('');
-  const results = useYtSearch(submitted);
+  const [params, setParams] = useSearchParams();
+  const initial = params.get('q') ?? '';
+  const [q, setQ] = useState(initial);
+  const [submitted, setSubmitted] = useState(initial);
+  const online = useYtSearch(status === 'connected' ? submitted : '');
+  const local = useLocalYtSearch(q);
   const play = usePlayVideos();
-  if (status !== 'connected') return <div className="flex flex-col gap-4"><LinkPlayer /><ConnectGoogle /></div>;
+  const urlQ = params.get('q') ?? '';
+  useEffect(() => { setQ(cur => (cur.trim() === urlQ ? cur : urlQ)); setSubmitted(urlQ); }, [urlQ]);
+  const submit = (e: React.FormEvent) => { e.preventDefault(); setSubmitted(q.trim()); setParams(q.trim() ? { q: q.trim() } : {}, { replace: true }); };
   return (
-    <div className="flex flex-col gap-4">
-      <form onSubmit={e => { e.preventDefault(); setSubmitted(q.trim()); }} className="flex gap-2">
-        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search songs on YouTube" className="pl-9" aria-label="Search YouTube" /></div>
-        <Button type="submit" disabled={q.trim().length < 2}>Search</Button>
+    <div className="flex flex-col gap-5">
+      <form role="search" onSubmit={submit} className="flex gap-2">
+        <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search songs and artists" className="h-11 pl-9" aria-label="Search YouTube" /></div>
+        <Button type="submit" className="h-11" disabled={q.trim().length < 2}>Search</Button>
       </form>
-      {!submitted ? <p className="text-xs text-muted">Press Enter to search. Each search uses part of your Google project’s daily YouTube quota (about 100 searches a day).</p>
-        : results.isLoading ? <div className="flex flex-col gap-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
-        : results.error ? <p className="text-sm text-danger">{(results.error as Error).message}</p>
-        : !results.data?.length ? <EmptyState icon={Search} title="No results" />
-        : <VideoList list={results.data} onPlay={i => play(results.data!, i)} />}
+      {q.trim().length >= 2 && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold">In your library</h2>
+          {local.length ? <VideoList list={local} onPlay={i => play(local, i)} /> : <p className="text-xs text-muted">No matches in songs you’ve played or playlists you’ve opened.</p>}
+        </section>
+      )}
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">On YouTube</h2>
+        {status !== 'connected' ? <ConnectGoogle />
+          : !submitted ? <p className="text-xs text-muted">Press Enter to search YouTube. Each search uses part of your Google project’s daily quota (about 100 searches a day); library matches above are free.</p>
+          : online.isLoading ? <div className="flex flex-col gap-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
+          : online.error ? <p className="text-sm text-danger">{(online.error as Error).message}</p>
+          : !online.data?.length ? <EmptyState icon={Search} title="No results" />
+          : <VideoList list={online.data} onPlay={i => play(online.data!, i)} />}
+      </section>
     </div>
   );
 }

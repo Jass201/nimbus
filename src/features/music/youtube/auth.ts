@@ -60,8 +60,9 @@ export async function googleLogin(): Promise<void> {
 
 export function googleLogout() {
   const { token } = useGoogleAuth.getState();
-  if (token) window.google?.accounts.oauth2.revoke(token);
   useGoogleAuth.getState().set({ token: null, expiresAt: 0 });
+  // revoke with Google too (the sign-in script may not be loaded yet after a page reload)
+  if (token) loadGis().then(() => window.google?.accounts.oauth2.revoke(token)).catch(() => {});
 }
 
 export function validToken() {

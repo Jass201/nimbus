@@ -201,6 +201,8 @@ function Appearance() {
           ))}
         </div>
         {s.background === 'aurora' && <p className="text-xs text-muted">Slowly moving colour, based on your accents. Stays still when animations are reduced.</p>}
+        <Row label="Music ambience" hint="While music plays, a soft glow in the song’s colours moves over your background. Works with Spotify and YouTube."><Switch checked={s.ambience} onCheckedChange={v => s.set({ ambience: v })} aria-label="Music ambience" /></Row>
+        {s.ambience && <Row label="Ambience strength" hint={`${s.ambienceStrength}%`}><Slider value={[s.ambienceStrength]} min={10} max={90} step={5} onValueChange={([v]) => s.set({ ambienceStrength: v })} className="w-44" aria-label="Ambience strength" /></Row>}
         {s.background === 'image' && (
           <>
             <Row label="Background image" hint="Stored on this device only."><div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => imgRef.current?.click()}><ImageIcon /> Change</Button><Button size="sm" variant="ghost" onClick={async () => { await idbDel('background-image'); s.set({ background: 'plain' }); }}>Remove</Button></div></Row>
@@ -296,7 +298,8 @@ function StandbySettings() {
         )}
         <input ref={imgRef} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 12e6) { toast.error('Please choose an image under 12 MB'); return; } await idbSet('standby-image', f); setHasImage(true); set({ background: 'image' }); e.target.value = ''; }} />
         <Row label="Animations" hint="Entrance, rolling digits and slowly moving backgrounds."><Switch checked={sb.motion} onCheckedChange={v => set({ motion: v })} aria-label="Standby animations" /></Row>
-        <Row label="Brightness" hint={`${sb.brightness}%`}><Slider value={[sb.brightness]} min={20} max={100} step={5} onValueChange={([v]) => set({ brightness: v })} className="w-44" aria-label="Standby brightness" /></Row>
+        <Row label="YouTube video" hint="When YouTube is playing. YouTube requires its video to stay visible and undimmed."><Segmented value={sb.video} onChange={v => set({ video: v })} options={[{ value: 'featured', label: 'Next to the clock' }, { value: 'corner', label: 'Small, in a corner' }]} /></Row>
+        <Row label="Brightness" hint={`${sb.brightness}%${s.musicProvider === 'youtube' ? ' (doesn’t apply to the YouTube video)' : ''}`}><Slider value={[sb.brightness]} min={20} max={100} step={5} onValueChange={([v]) => set({ brightness: v })} className="w-44" aria-label="Standby brightness" /></Row>
       </Section>
       <Section title="Information">
         <Row label="Date"><Switch checked={sb.showDate} onCheckedChange={v => set({ showDate: v })} aria-label="Show date" /></Row>

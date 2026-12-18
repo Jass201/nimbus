@@ -18,6 +18,7 @@ import { NAV } from './nav';
 import { Standby, useIdleStandby } from '@/features/standby/Standby';
 import { useDynamicColorSource } from '@/features/music/useDynamicColorSource';
 import { YouTubeDock } from '@/features/music/youtube/Surface';
+import { MusicAmbience } from '@/features/music/Ambience';
 
 function useIsNarrow(px: number) {
   const [n, setN] = useState(() => matchMedia(`(max-width:${px}px)`).matches);
@@ -58,6 +59,7 @@ export function AppShell() {
   return (
     <PlayerProvider>
       {background === 'aurora' && <div aria-hidden className="ds-aurora pointer-events-none fixed inset-0" />}
+      <MusicAmbience />
       <div className="relative z-[1] flex h-full overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-fg">Skip to content</a>
         {!mobile && !topNav && <Sidebar collapsed={collapsed} />}

@@ -1,4 +1,5 @@
 import { startStandby } from '@/features/standby/Standby';
+import { MusicPaletteResults } from '@/features/music/MusicPaletteResults';
 import { MonitorPause, Palette } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -109,6 +110,7 @@ export function CommandPalette() {
                 ))}
               </Command.Group>
 
+              <MusicPaletteResults query={q.trim()} run={run} navigate={navigate} itemCls={itemCls} groupCls={groupCls} />
               {found && (
                 <>
                   {found.tasks.length > 0 && <Command.Group heading="Tasks" className={groupCls}>{found.tasks.map(t => <Command.Item key={t.id} className={itemCls} value={`task ${t.title} ${t.id}`} onSelect={() => run(() => navigate(`/tasks/all?task=${t.id}`))}><CheckSquare /> {t.title}{t.dueDate && <span className="ml-auto text-xs text-muted">{fmtDate(t.dueDate, { relative: true })}</span>}</Command.Item>)}</Command.Group>}

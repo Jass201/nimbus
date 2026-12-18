@@ -12,6 +12,7 @@ import { usePlayer } from '@/features/music/player';
 import { usePalette } from '@/features/music/color';
 import { useTrackLyrics, useActiveLine } from '@/features/music/lrclib';
 import { YouTubeSlot } from '@/features/music/youtube/Surface';
+import { MusicAmbience } from '@/features/music/Ambience';
 import { fmtTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 
@@ -32,17 +33,27 @@ export function useIdleStandby() {
   useEffect(() => {
     if (!enabled) return;
     let last = Date.now();
+    let overVideo = false;
     const bump = () => { last = Date.now(); };
+    // Mouse movement over the YouTube video happens inside YouTube's frame, so the page never sees it.
+    // Treat "pointer resting on the video" and "clicked into the video" as being active.
+    const onOver = (e: MouseEvent) => { overVideo = !!(e.target as Element | null)?.closest?.('#ds-yt-host'); bump(); };
+    const onBlur = () => { if (document.activeElement?.tagName === 'IFRAME') bump(); };
     ACTIVITY.forEach(e => addEventListener(e, bump, { passive: true, capture: true }));
+    document.addEventListener('mouseover', onOver, true);
+    addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', bump);
     const id = setInterval(() => {
       const st = useStandby.getState();
       if (st.active || document.hidden) return;
+      if (overVideo || document.activeElement?.tagName === 'IFRAME') { bump(); return; }
       if (Date.now() - last >= idleMinutes * 60_000) st.start();
     }, 2000);
     return () => {
       clearInterval(id);
       ACTIVITY.forEach(e => removeEventListener(e, bump, { capture: true }));
+      document.removeEventListener('mouseover', onOver, true);
+      removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', bump);
     };
   }, [enabled, idleMinutes]);
@@ -77,6 +88,7 @@ function StandbyBackground({ cfg, art }: { cfg: StandbySettings; art?: string })
   const dim = cfg.background === 'app' ? appDim : cfg.imageDim;
   const still = !cfg.motion && 'ds-still';
 
+  if (cfg.background === 'app' && kind !== 'image') return <><AppKindBackground kind={kind} still={still} /><MusicAmbience className="absolute inset-0" /></>;
   if (kind === 'aurora') return <div aria-hidden className={cn('ds-aurora absolute inset-0', still)} />;
   if (kind === 'gradient' || kind === 'dots' || kind === 'grid') return <div aria-hidden className={cn('absolute inset-0 bg-bg', `ds-bg-${kind}`)} />;
   if (kind === 'black') return <div aria-hidden className="absolute inset-0 bg-black" />;
@@ -85,6 +97,7 @@ function StandbyBackground({ cfg, art }: { cfg: StandbySettings; art?: string })
       <div aria-hidden className={cn('absolute inset-0 overflow-hidden bg-black', still)}>
         {img && <motion.img src={img} alt="" className="ds-kenburns absolute inset-0 size-full object-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }} />}
         <div className="absolute inset-0" style={{ background: `rgb(0 0 0 / ${dim / 100})` }} />
+        {cfg.background === 'app' && <MusicAmbience className="absolute inset-0" />}
       </div>
     );
   }
@@ -94,6 +107,12 @@ function StandbyBackground({ cfg, art }: { cfg: StandbySettings; art?: string })
         style={{ background: `radial-gradient(80vmax 60vmax at 20% 10%, color-mix(in srgb, ${palette.primary} 45%, transparent), transparent 70%), radial-gradient(70vmax 60vmax at 90% 100%, color-mix(in srgb, ${palette.secondary} 35%, transparent), transparent 70%), #0b0b0e` }} />
     );
   }
+  return <div aria-hidden className="absolute inset-0 bg-bg" />;
+}
+
+function AppKindBackground({ kind, still }: { kind: BgKind; still: string | false }) {
+  if (kind === 'aurora') return <div aria-hidden className={cn('ds-aurora absolute inset-0', still)} />;
+  if (kind === 'gradient' || kind === 'dots' || kind === 'grid') return <div aria-hidden className={cn('absolute inset-0 bg-bg', `ds-bg-${kind}`)} />;
   return <div aria-hidden className="absolute inset-0 bg-bg" />;
 }
 
@@ -127,6 +146,11 @@ function StandbyScreen() {
     addEventListener('wheel', leave, { capture: true, passive: false });
     addEventListener('touchstart', leave, { capture: true, passive: false });
     addEventListener('pointermove', move, { capture: true });
+    // the YouTube video is its own frame: entering or clicking it doesn't reach the page directly
+    const overVideo = (e: MouseEvent) => { if (ready() && (e.target as Element | null)?.closest?.('#ds-yt-host')) stop(); };
+    const blurred = () => { if (ready() && document.activeElement?.tagName === 'IFRAME') stop(); };
+    document.addEventListener('mouseover', overVideo, true);
+    addEventListener('blur', blurred);
     ref.current?.focus();
     return () => {
       removeEventListener('keydown', leave, { capture: true });
@@ -134,6 +158,8 @@ function StandbyScreen() {
       removeEventListener('wheel', leave, { capture: true });
       removeEventListener('touchstart', leave, { capture: true });
       removeEventListener('pointermove', move, { capture: true });
+      document.removeEventListener('mouseover', overVideo, true);
+      removeEventListener('blur', blurred);
     };
   }, [since, stop]);
 
@@ -161,6 +187,9 @@ function StandbyScreen() {
   const darkBg = useDarkBackdrop(cfg);
   const animated = cfg.motion;
   const time = timeFormat === '12h' ? format(now, 'h:mm') : format(now, 'HH:mm');
+  // YouTube's player must stay visible while it plays and nothing may cover or dim it
+  const ytVideo = player.provider === 'youtube' && !!track;
+  const featured = ytVideo && cfg.video !== 'corner';
 
   return (
     <motion.div
@@ -179,7 +208,14 @@ function StandbyScreen() {
         <StandbyBackground cfg={cfg} art={art} />
       </motion.div>
       <div className="relative flex h-full flex-col items-center justify-center p-8" style={{ opacity: cfg.brightness / 100 }}>
-        <div className="ds-standby-shift" style={{ transform: `translate(${shift.x}px, ${shift.y}px)` }}>
+        <div className={cn('ds-standby-shift', featured && 'flex w-full max-w-[1500px] flex-col items-center gap-10 lg:flex-row lg:justify-center lg:gap-16')} style={{ transform: `translate(${shift.x}px, ${shift.y}px)` }}>
+          {featured && (
+            <motion.div className="w-[min(88vw,620px)] shrink-0 overflow-hidden rounded-2xl shadow-2xl shadow-black/50 lg:w-[min(48vw,820px)]"
+              initial={animated ? { opacity: 0, x: -24, scale: 0.96 } : false} animate={{ opacity: 1, x: 0, scale: 1 }} exit={animated ? { opacity: 0, scale: 0.97, transition: { duration: 0.3 } } : undefined}
+              transition={{ delay: 0.15, duration: 0.9, ease: EASE }}>
+              <YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" />
+            </motion.div>
+          )}
           <motion.div
             className="flex flex-col items-center gap-6 text-center"
             initial={animated ? { opacity: 0, scale: 0.94, y: 18, filter: 'blur(14px)' } : { opacity: 0 }}
@@ -190,7 +226,7 @@ function StandbyScreen() {
             {cfg.clock === 'analog' ? (
               <AnalogClock now={now} seconds={cfg.showSeconds} animated={animated} />
             ) : (
-              <div className={cn('flex items-baseline font-light leading-none tracking-tight tnum', cfg.clock === 'minimal' ? 'text-[clamp(56px,11vw,120px)] opacity-80' : 'text-[clamp(84px,19vw,220px)]')} aria-label={`Time ${time}`}>
+              <div className={cn('flex items-baseline font-light leading-none tracking-tight tnum', cfg.clock === 'minimal' ? 'text-[clamp(56px,11vw,120px)] opacity-80' : featured ? 'text-[clamp(64px,10vw,170px)]' : 'text-[clamp(84px,19vw,220px)]')} aria-label={`Time ${time}`}>
                 <RollingText text={time} animated={animated} />
                 {cfg.showSeconds && <span className={cn('ml-3 text-[0.28em]', darkBg ? 'text-white/55' : 'text-muted')}><RollingText text={format(now, 'ss')} animated={animated} /></span>}
                 {timeFormat === '12h' && <span className={cn('ml-3 text-[0.2em] font-medium uppercase', darkBg ? 'text-white/55' : 'text-muted')}>{format(now, 'a')}</span>}
@@ -209,7 +245,7 @@ function StandbyScreen() {
         <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
       </div>
       {/* YouTube's player has to stay visible while it plays */}
-      {player.provider === 'youtube' && track && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl opacity-90 shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
+      {ytVideo && !featured && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
     </motion.div>
   );
 }
