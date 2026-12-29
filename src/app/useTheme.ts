@@ -20,6 +20,7 @@ export function useThemeEffect() {
   const s = useSettings();
   const dyn = useDynamicColor(d => d.colors);
   const overrideAccent = useThemeOverride(o => o.accent);
+  const overridePreset = useThemeOverride(o => o.preset);
   const background = useEffectiveBackground();
   useEffect(() => {
     const root = document.documentElement;
@@ -28,10 +29,11 @@ export function useThemeEffect() {
       const light = s.theme === 'light' || (s.theme === 'system' && mq.matches);
       root.classList.toggle('light', light);
       root.classList.toggle('dark', !light);
-      const surface = { ...themeById(s.themePreset)[light ? 'light' : 'dark'], ...s.surfaceOverrides };
+      const presetDef = themeById(overridePreset ?? s.themePreset);
+      const surface = { ...presetDef[light ? 'light' : 'dark'], ...(overridePreset ? {} : s.surfaceOverrides) };
       const dynamic = s.dynamicColor !== 'off' && dyn;
-      const accent = dynamic ? toneForAccent(dyn[0], light) : overrideAccent ?? s.accent;
-      const secondary = dynamic ? toneForAccent(dyn[1], light) : s.secondaryAccent;
+      const accent = dynamic ? toneForAccent(dyn[0], light) : overrideAccent ?? (overridePreset ? presetDef.accent : s.accent);
+      const secondary = dynamic ? toneForAccent(dyn[1], light) : overridePreset ? presetDef.secondary : s.secondaryAccent;
       if (dynamic && s.dynamicColor === 'tint') {
         // a soft wash of the album colour over the theme surfaces
         const k = light ? 0.6 : 1;
@@ -50,7 +52,7 @@ export function useThemeEffect() {
     if (!root.classList.contains('ds-ready')) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ds-ready')));
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [s.theme, s.themePreset, s.surfaceOverrides, s.accent, s.secondaryAccent, s.dynamicColor, dyn, overrideAccent]);
+  }, [s.theme, s.themePreset, s.surfaceOverrides, s.accent, s.secondaryAccent, s.dynamicColor, dyn, overrideAccent, overridePreset]);
 
   useEffect(() => {
     const root = document.documentElement;

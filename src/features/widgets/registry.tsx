@@ -1,4 +1,4 @@
-import { Clock3, Hourglass, ImageIcon, Quote, Gauge, Mic2, Hand, CalendarDays, CheckSquare, Music2, StickyNote, CloudSun, Target, Bookmark, Flame, CalendarClock, Globe, Wallet, BarChart3, AlarmClock, ClipboardList, type LucideIcon } from 'lucide-react';
+import { Activity, Globe2, Gauge as GaugeIcon, TrendingUp, ListOrdered, CheckCheck, Clock3, Hourglass, ImageIcon, Quote, Gauge, Mic2, Hand, CalendarDays, CheckSquare, Music2, StickyNote, CloudSun, Target, Bookmark, Flame, CalendarClock, Globe, Wallet, BarChart3, AlarmClock, ClipboardList, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { WidgetType } from '@/types';
 import type { SettingField, WidgetProps } from './types';
@@ -6,6 +6,7 @@ import { GreetingWidget, WeatherWidget, FocusWidget, WorldClockWidget, StatsWidg
 import { CalendarWidget, UpcomingWidget, TasksWidget, QuickNoteWidget } from './productivity';
 import { MusicWidget, BookmarksWidget, HabitsWidget, FinanceWidget, AlarmsWidget, ClipboardWidget } from './misc';
 import { ClockWidget, CountdownWidget, PhotoWidget, QuoteWidget, ProgressWidget, LyricsWidget } from './visual';
+import { PulseTasksWidget, PulseAgendaWidget, PulseHabitsWidget, PulseWeekWidget, PulseGaugeWidget, PulseActivityWidget, PulseMapWidget } from './pulse';
 
 export interface WidgetDef {
   type: WidgetType;
@@ -59,5 +60,15 @@ export const WIDGETS: Record<WidgetType, WidgetDef> = {
   progress: { type: 'progress', title: 'Time progress', description: 'How far through the day, week, month and year', icon: Gauge, component: ProgressWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 3 }, max: { w: 6, h: 5 },
     settings: [{ key: 'show', label: 'Show', type: 'select', options: [{ value: 'all', label: 'Day, week, month, year' }, { value: 'short', label: 'Day, month, year' }] }] },
   lyrics: { type: 'lyrics', title: 'Lyrics', description: 'Live lyrics of the song that’s playing', icon: Mic2, component: LyricsWidget as never, size: { w: 4, h: 3 }, min: { w: 3, h: 2 }, max: { w: 12, h: 6 }, link: '/music' },
+  'pulse-tasks': { type: 'pulse-tasks', title: 'Tasks done', description: 'Big numbers: this week, today and yesterday', icon: CheckCheck, component: PulseTasksWidget as never, size: { w: 3, h: 7 }, min: { w: 2, h: 4 }, max: { w: 6, h: 10 }, link: '/tasks' },
+  'pulse-agenda': { type: 'pulse-agenda', title: 'Coming up', description: 'Events and due tasks in a clean list', icon: ListOrdered, component: PulseAgendaWidget as never, size: { w: 3, h: 7 }, min: { w: 3, h: 3 }, max: { w: 8, h: 10 }, link: '/calendar',
+    settings: [{ key: 'days', label: 'Look ahead', type: 'select', options: [{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }] }] },
+  'pulse-habits': { type: 'pulse-habits', title: 'Habits', description: 'Done today and this week, with change', icon: TrendingUp, component: PulseHabitsWidget as never, size: { w: 3, h: 3 }, min: { w: 3, h: 2 }, max: { w: 8, h: 5 }, link: '/apps/habits' },
+  'pulse-week': { type: 'pulse-week', title: 'Past 7 days', description: 'Tasks done and focus time vs the week before', icon: TrendingUp, component: PulseWeekWidget as never, size: { w: 3, h: 3 }, min: { w: 3, h: 2 }, max: { w: 8, h: 5 } },
+  'pulse-gauge': { type: 'pulse-gauge', title: 'Weekly score', description: 'A gauge for completion, habits, focus or the day', icon: GaugeIcon, component: PulseGaugeWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 3 }, max: { w: 6, h: 6 },
+    settings: [{ key: 'metric', label: 'Measure', type: 'select', options: [{ value: 'completion', label: 'Tasks due this week that are done' }, { value: 'habits', label: 'Habits done today' }, { value: 'focus', label: 'Focus goal today' }, { value: 'day', label: 'How much of the day has passed' }] }, { key: 'goal', label: 'Daily focus goal (minutes)', type: 'number', min: 10, max: 600 }] },
+  'pulse-activity': { type: 'pulse-activity', title: 'Recent activity', description: 'What you finished, wrote and planned lately', icon: Activity, component: PulseActivityWidget as never, size: { w: 3, h: 3 }, min: { w: 3, h: 2 }, max: { w: 8, h: 8 } },
+  'pulse-map': { type: 'pulse-map', title: 'Around the world', description: 'A world map with your city and others, with local times', icon: Globe2, component: PulseMapWidget as never, size: { w: 6, h: 7 }, min: { w: 4, h: 3 }, max: { w: 12, h: 10 },
+    settings: [{ key: 'cities', label: 'Cities', type: 'zones', hint: 'Your own location (from Weather) is always shown.' }, { key: 'clocks', label: 'Include my world clock cities', type: 'boolean' }, { key: 'labels', label: 'Show names and local times', type: 'boolean' }] },
   clipboard: { type: 'clipboard', title: 'Clipboard', description: 'Copy saved snippets', icon: ClipboardList, component: ClipboardWidget as never, size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, link: '/apps/clipboard' },
 };

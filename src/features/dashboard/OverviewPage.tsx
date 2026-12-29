@@ -14,6 +14,12 @@ import { Switch, Select, Tooltip, Segmented, Popover, PopoverTrigger, PopoverCon
 import { Textarea } from '@/components/ui/input';
 import { useThemeOverride } from '@/stores/themeOverride';
 import { widgetImageKey } from '@/features/widgets/types';
+import { DEFAULT_CITIES } from '@/features/widgets/pulse';
+import { useNow } from '@/features/widgets/basic';
+import { ZONES } from '@/lib/zones';
+import { THEMES } from '@/app/themes';
+import { Logo } from '@/components/layout/Logo';
+import { format } from 'date-fns';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { useDashboards, useActiveDashboard } from '@/stores/dashboards';
 import { useSettings, ACCENTS } from '@/stores/settings';
@@ -73,9 +79,11 @@ export default function OverviewPage() {
   // a dashboard can bring its own accent and background while it's open
   const setOverride = useThemeOverride(s => s.set);
   useEffect(() => {
-    setOverride({ accent: look.accent ?? null, background: look.background && look.background !== 'app' ? look.background : null });
-  }, [look.accent, look.background, setOverride]);
-  useEffect(() => () => setOverride({ accent: null, background: null }), [setOverride]);
+    setOverride({ accent: look.accent ?? null, preset: look.theme ?? null, background: look.background && look.background !== 'app' ? look.background : null });
+  }, [look.accent, look.theme, look.background, setOverride]);
+  useEffect(() => () => setOverride({ accent: null, preset: null, background: null }), [setOverride]);
+  // add the Daily pulse dashboard once for people who had dashboards before it existed
+  useEffect(() => { useDashboards.getState().ensurePulse(); }, []);
 
   return (
     <div className="flex flex-col gap-4">
@@ -104,6 +112,7 @@ export default function OverviewPage() {
           <Button onClick={() => setLibraryOpen(true)}><Plus /> Add your first widget</Button>
         </div>
       ) : (
+        <>
         <DashCtx.Provider value={{ row: ROW, gap: GAP, look }}>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
           <SortableContext items={dash.widgets.map(w => w.id)} strategy={rectSortingStrategy}>
@@ -114,6 +123,8 @@ export default function OverviewPage() {
           <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }}>{dragged ? <div className="h-full rounded-xl border border-primary/60 bg-card/95 shadow-2xl shadow-black/40 ring-4 ring-primary/10" style={{ height: (dragged.minimized ? 1 : dragged.h) * ROW + ((dragged.minimized ? 1 : dragged.h) - 1) * GAP }}><div className="flex items-center gap-2 p-4 text-sm font-medium">{(() => { const I = WIDGETS[dragged.type].icon; return <I className="size-4 text-primary" />; })()}{WIDGETS[dragged.type].title}</div></div> : null}</DragOverlay>
         </DndContext>
         </DashCtx.Provider>
+        {look.footer && <DashboardFooter name={dash.name} />}
+        </>
       )}
 
       <WidgetLibrary open={libraryOpen} onOpenChange={setLibraryOpen} />
@@ -169,6 +180,7 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
   const title = (widget.settings._title as string | undefined)?.trim() || def.title;
   const hideHeader = !def.chromeless && !editing && (widget.settings._header === 'hide' || (look.titles === 'hidden' && widget.settings._header !== 'show'));
   const smallTitle = look.titles === 'small';
+  const largeTitle = look.titles === 'large';
   const showIcon = look.icons !== false;
   const wVar = { '--w': color ?? 'var(--primary)' } as React.CSSProperties;
 
@@ -194,11 +206,11 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
         chromeless ? 'border-transparent bg-transparent hover:shadow-none' : cn('ds-card border-border', `w-${style}`),
         editing && 'border-dashed border-primary/40 ring-1 ring-primary/10')}>
       {!chromeless && !hideHeader ? (
-        <header className={cn('flex shrink-0 items-center gap-2 px-4', smallTitle ? 'h-10' : 'h-12')}>
+        <header className={cn('flex shrink-0 items-center gap-2', smallTitle ? 'h-10 px-4' : largeTitle ? 'h-[60px] px-6 pt-1' : 'h-12 px-4')}>
           <span className={cn('absolute left-1 top-3.5 z-10 transition-opacity', editing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100')}>{handle}</span>
           {showIcon && <span className={cn('grid shrink-0 place-items-center rounded-md', smallTitle ? 'size-5' : 'size-6')} style={{ background: 'color-mix(in srgb, var(--w) 16%, transparent)', color: 'var(--w)' }}><def.icon className={smallTitle ? 'size-3' : 'size-3.5'} /></span>}
           {(() => {
-            const cls = smallTitle ? 'truncate text-[11px] font-semibold uppercase tracking-wider text-muted' : 'truncate text-[15px] font-semibold';
+            const cls = smallTitle ? 'truncate text-[11px] font-semibold uppercase tracking-wider text-muted' : largeTitle ? 'truncate text-[clamp(16px,1.35vw,22px)] font-bold tracking-tight' : 'truncate text-[15px] font-semibold';
             return def.link
               ? <Link to={def.link} className={cn('group/t flex min-w-0 items-center gap-1 hover:text-[var(--w)]', cls)}>{title}<ArrowUpRight className="size-3.5 shrink-0 opacity-0 group-hover/t:opacity-100" /></Link>
               : <h3 className={cls}>{title}</h3>;
@@ -213,7 +225,7 @@ function WidgetFrame({ widget, def, cols, editing, handle }: { widget: WidgetIns
       )}
       <AnimatePresence initial={false}>
         {!widget.minimized && (
-          <motion.div key="body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={cn('min-h-0 flex-1 overflow-hidden', chromeless ? 'px-1' : hideHeader ? (widget.type === 'photo' ? 'p-1.5' : 'p-4') : 'px-4 pb-4')}>
+          <motion.div key="body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className={cn('min-h-0 flex-1 overflow-hidden', chromeless ? 'px-1' : hideHeader ? (widget.type === 'photo' ? 'p-1.5' : 'p-4') : largeTitle ? 'px-6 pb-6' : 'px-4 pb-4')}>
             <ErrorBoundary compact><Comp widget={widget} settings={widget.settings} setSettings={setSettings} /></ErrorBoundary>
           </motion.div>
         )}
@@ -268,9 +280,23 @@ function WidgetSettingsDialog({ open, onOpenChange, def, widget, onChange }: { o
               {def.settings.map(f => {
                 const v = st[f.key];
                 if ('showIf' in f && f.showIf && String(st[f.showIf.key] ?? '') !== f.showIf.value) return null;
-                if (f.type === 'boolean') return <label key={f.key} className="flex items-center justify-between text-sm">{f.label}<Switch checked={v === undefined ? ['showWeather', 'date', 'showEmoji'].includes(f.key) : !!v} onCheckedChange={x => onChange({ [f.key]: x })} /></label>;
+                if (f.type === 'boolean') return <label key={f.key} className="flex items-center justify-between text-sm">{f.label}<Switch checked={v === undefined ? ['showWeather', 'date', 'showEmoji', 'clocks', 'labels'].includes(f.key) : !!v} onCheckedChange={x => onChange({ [f.key]: x })} /></label>;
                 if (f.type === 'select') return <Field key={f.key} label={f.label}><Select value={String(v ?? f.options[0].value)} onValueChange={x => onChange({ [f.key]: x })} options={f.options} /></Field>;
                 if (f.type === 'textarea') return <Field key={f.key} label={f.label} hint={f.hint}><Textarea defaultValue={String(v ?? '')} placeholder={f.placeholder} onChange={e => onChange({ [f.key]: e.target.value })} className="min-h-28" /></Field>;
+                if (f.type === 'zones') {
+                  const sel = (v as string[] | undefined) ?? (widget.type === 'pulse-map' ? DEFAULT_CITIES : []);
+                  return (
+                    <div key={f.key} className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium text-muted">{f.label}</span>
+                      <div className="grid max-h-56 grid-cols-2 gap-x-3 gap-y-1 overflow-y-auto rounded-lg border border-border p-2 sm:grid-cols-3">
+                        {Object.entries(ZONES).map(([tz, z]) => (
+                          <label key={tz} className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="accent-[var(--primary)]" checked={sel.includes(tz)} onChange={e => onChange({ [f.key]: e.target.checked ? [...sel, tz] : sel.filter(x => x !== tz) })} />{z.name}</label>
+                        ))}
+                      </div>
+                      {f.hint && <span className="text-xs text-muted">{f.hint}</span>}
+                    </div>
+                  );
+                }
                 if (f.type === 'datetime') return <Field key={f.key} label={f.label}><Input type="datetime-local" defaultValue={String(v ?? '')} onChange={e => onChange({ [f.key]: e.target.value })} /></Field>;
                 if (f.type === 'image') return <ImageField key={f.key} label={f.label} hint={f.hint} has={!!v} onPick={async file => { await idbSet(widgetImageKey(widget.id, f.key), file); onChange({ [f.key]: String(Date.now()) }); }} onRemove={async () => { await idbDel(widgetImageKey(widget.id, f.key)); onChange({ [f.key]: '' }); }} />;
                 return <Field key={f.key} label={f.label}><Input type={f.type === 'number' ? 'number' : 'text'} defaultValue={String(v ?? '')} placeholder={'placeholder' in f ? f.placeholder : undefined} onChange={e => onChange({ [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value })} /></Field>;
@@ -299,6 +325,18 @@ function ImageField({ label, hint, has, onPick, onRemove }: { label: string; hin
   );
 }
 
+/** Bottom bar like a wall display: logo, dashboard name and a big clock. */
+function DashboardFooter({ name }: { name: string }) {
+  const now = useNow(1000);
+  const tf = useSettings(s => s.timeFormat);
+  return (
+    <motion.footer initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mt-5 flex items-center justify-between gap-4 px-1" aria-label="Dashboard footer">
+      <div className="flex min-w-0 items-center gap-3"><Logo size={34} /><span className="truncate text-[clamp(18px,1.7vw,28px)] font-medium tracking-tight">{name}</span></div>
+      <span className="text-[clamp(22px,2vw,32px)] font-medium tracking-tight tnum">{format(now, tf === '24h' ? 'HH:mm' : 'h:mm a')}</span>
+    </motion.footer>
+  );
+}
+
 /** Dashboard-wide look: accent, background, widget style, titles and spacing. */
 function CustomizePanel() {
   const dash = useActiveDashboard();
@@ -319,7 +357,8 @@ function CustomizePanel() {
           {Object.keys(look).length > 0 && <Button size="xs" variant="ghost" onClick={() => setLook(dash.id, null)}><RotateCcw /> Reset</Button>}
         </div>
         <div className="flex max-h-[min(70vh,560px)] flex-col gap-4 overflow-y-auto p-4">
-          {row('Accent colour', <ColorSwatches value={look.accent} onChange={v => set({ accent: v })} allowNone noneLabel="App accent" />)}
+          {row('Theme', <Select value={look.theme ?? 'app'} onValueChange={v => set({ theme: v === 'app' ? null : v })} ariaLabel="Dashboard theme" options={[{ value: 'app', label: 'Same as the app' }, ...THEMES.map(t => ({ value: t.id, label: t.name }))]} />)}
+          {row('Accent colour', <ColorSwatches value={look.accent} onChange={v => set({ accent: v })} allowNone noneLabel={look.theme ? 'Theme accent' : 'App accent'} />)}
           {row('Background', (
             <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Dashboard background">
               {bgs.map(b => (
@@ -341,7 +380,8 @@ function CustomizePanel() {
               ))}
             </div>
           ))}
-          {row('Widget titles', <Segmented value={look.titles ?? 'normal'} onChange={v => set({ titles: v })} options={[{ value: 'normal', label: 'Normal' }, { value: 'small', label: 'Small' }, { value: 'hidden', label: 'Hidden' }]} />)}
+          {row('Widget titles', <Segmented value={look.titles ?? 'normal'} onChange={v => set({ titles: v })} options={[{ value: 'large', label: 'Large' }, { value: 'normal', label: 'Normal' }, { value: 'small', label: 'Small' }, { value: 'hidden', label: 'Hidden' }]} />)}
+          <label className="flex items-center justify-between text-[13px] font-medium">Footer with name and clock<Switch checked={!!look.footer} onCheckedChange={v => set({ footer: v })} /></label>
           <label className="flex items-center justify-between text-[13px] font-medium">Icons in titles<Switch checked={look.icons !== false} onCheckedChange={v => set({ icons: v })} /></label>
           {row('Spacing', <Segmented value={look.spacing ?? 'normal'} onChange={v => set({ spacing: v })} options={[{ value: 'tight', label: 'Tight' }, { value: 'normal', label: 'Normal' }, { value: 'roomy', label: 'Roomy' }]} />)}
           {row('Row height', <Segmented value={look.rowHeight ?? 'normal'} onChange={v => set({ rowHeight: v })} options={[{ value: 'short', label: 'Short' }, { value: 'normal', label: 'Normal' }, { value: 'tall', label: 'Tall' }]} />)}
@@ -386,9 +426,9 @@ function NewDashboardDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title="New dashboard" description="Start from a template or an empty canvas.">
-        <form onSubmit={e => { e.preventDefault(); create(name.trim() || { personal: 'Personal', work: 'Work', entertainment: 'Entertainment', custom: 'My dashboard' }[kind], kind); onOpenChange(false); }} className="flex flex-col gap-4">
+        <form onSubmit={e => { e.preventDefault(); create(name.trim() || { pulse: 'Daily pulse', personal: 'Personal', work: 'Work', entertainment: 'Entertainment', custom: 'My dashboard' }[kind], kind); onOpenChange(false); }} className="flex flex-col gap-4">
           <Field label="Name"><Input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Study" /></Field>
-          <Field label="Template"><Segmented<DashboardKind> value={kind} onChange={setKind} options={[{ value: 'personal', label: 'Personal' }, { value: 'work', label: 'Work' }, { value: 'entertainment', label: 'Entertainment' }, { value: 'custom', label: 'Empty' }]} /></Field>
+          <Field label="Template"><Segmented<DashboardKind> value={kind} onChange={setKind} options={[{ value: 'pulse', label: 'Pulse' }, { value: 'personal', label: 'Personal' }, { value: 'work', label: 'Work' }, { value: 'entertainment', label: 'Entertainment' }, { value: 'custom', label: 'Empty' }]} /></Field>
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit">Create</Button></DialogFooter>
         </form>
       </DialogContent>

@@ -7,6 +7,9 @@ const w = (type: WidgetType, width: number, height: number, settings: Record<str
 
 export function presetWidgets(kind: DashboardKind): WidgetInstance[] {
   switch (kind) {
+    case 'pulse':
+      // order matters: the grid packs densely, so this fills a 12 × 10 wall like a TV dashboard
+      return [w('pulse-tasks', 3, 7), w('pulse-agenda', 3, 7), w('pulse-habits', 3, 3), w('pulse-week', 3, 3), w('pulse-map', 6, 7), w('pulse-gauge', 3, 3), w('pulse-activity', 3, 3)];
     case 'work':
       return [w('greeting', 12, 2, { style: 'accent' }), w('upcoming', 4, 4), w('tasks', 4, 4), w('calendar', 4, 4), w('focus', 3, 3), w('progress', 3, 3), w('quicknote', 3, 3), w('worldclock', 3, 3), w('bookmarks', 6, 2, { category: 'Work' }), w('stats', 6, 2)];
     case 'entertainment':
@@ -18,7 +21,8 @@ export function presetWidgets(kind: DashboardKind): WidgetInstance[] {
   }
 }
 
-const make = (name: string, kind: DashboardKind): Dashboard => ({ id: uid(), name, kind, widgets: presetWidgets(kind), look: {}, createdAt: nowIso(), updatedAt: nowIso() });
+export const PULSE_LOOK: DashboardLook = { theme: 'pulse', footer: true, titles: 'large', icons: false };
+const make = (name: string, kind: DashboardKind): Dashboard => ({ id: uid(), name, kind, widgets: presetWidgets(kind), look: kind === 'pulse' ? { ...PULSE_LOOK } : {}, createdAt: nowIso(), updatedAt: nowIso() });
 
 interface S {
   dashboards: Dashboard[];
@@ -37,9 +41,12 @@ interface S {
   updateWidgetSettings: (wid: string, patch: Record<string, unknown>) => void;
   removeWidget: (wid: string) => void;
   moveWidget: (fromId: string, toId: string) => void;
+  /** set once the Daily pulse dashboard has been added for people who had dashboards before it existed */
+  pulseAdded: boolean;
+  ensurePulse: () => void;
 }
 
-const initial = [make('Personal', 'personal'), make('Work', 'work'), make('Entertainment', 'entertainment')];
+const initial = [make('Daily pulse', 'pulse'), make('Personal', 'personal'), make('Work', 'work'), make('Entertainment', 'entertainment')];
 
 export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
   const mutateActive = (fn: (widgets: WidgetInstance[]) => WidgetInstance[]) =>
@@ -48,6 +55,8 @@ export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
     dashboards: initial,
     activeId: initial[0].id,
     editing: false,
+    pulseAdded: false,
+    ensurePulse: () => { const s = get(); if (s.pulseAdded) return; if (s.dashboards.some(x => x.kind === 'pulse')) { set({ pulseAdded: true }); return; } const d = make('Daily pulse', 'pulse'); set({ dashboards: [d, ...s.dashboards], activeId: d.id, pulseAdded: true }); },
     setActive: activeId => set({ activeId }),
     setEditing: editing => set({ editing }),
     create: (name, kind) => { const d = make(name, kind); set(s => ({ dashboards: [...s.dashboards, d], activeId: d.id })); return d.id; },
@@ -62,7 +71,7 @@ export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
       tomb('dashboards', id);
       set(s => { const rest = s.dashboards.filter(d => d.id !== id); return { dashboards: rest, activeId: s.activeId === id ? rest[0].id : s.activeId }; });
     },
-    resetDashboard: id => set(s => ({ dashboards: s.dashboards.map(d => (d.id === id ? { ...d, widgets: presetWidgets(d.kind), updatedAt: nowIso() } : d)) })),
+    resetDashboard: id => set(s => ({ dashboards: s.dashboards.map(d => (d.id === id ? { ...d, widgets: presetWidgets(d.kind), ...(d.kind === 'pulse' ? { look: { ...PULSE_LOOK } } : {}), updatedAt: nowIso() } : d)) })),
     addWidget: (type, size, settings) => mutateActive(ws => [...ws, w(type, size.w, size.h, settings ?? {})]),
     setLook: (id, patch) => set(s => ({ dashboards: s.dashboards.map(d => (d.id === id ? { ...d, look: patch ? { ...d.look, ...patch } : {}, updatedAt: nowIso() } : d)) })),
     updateWidget: (wid, patch) => mutateActive(ws => ws.map(x => (x.id === wid ? { ...x, ...patch } : x))),

@@ -17,6 +17,7 @@ const s = (bg: string, sidebar: string, card: string, elevated: string, border: 
 const LIGHT_DEFAULT = s('#f4f4f7', '#ececf1', '#ffffff', '#f7f7fa', '#dfe0e6', '#1b1c22', '#6b6e7b');
 
 export const THEMES: ThemePreset[] = [
+  { id: 'pulse', name: 'Pulse', accent: '#2fc8f5', secondary: '#22d36b', dark: s('#18153d', '#1c1946', '#272559', '#302e66', '#3a3874', '#f4f4ff', '#a9abd6'), light: s('#eef0fb', '#e4e6f6', '#ffffff', '#f5f6fd', '#d9dcef', '#17153a', '#5f6290') },
   { id: 'charcoal', name: 'Charcoal', accent: '#9585F5', secondary: '#729CF5', dark: s('#17181d', '#1d1e24', '#23252c', '#292b33', '#353740', '#f1f1f5', '#9295a3'), light: LIGHT_DEFAULT },
   { id: 'midnight', name: 'Midnight', accent: '#6C9EF8', secondary: '#5EC4D6', dark: s('#0f1420', '#131a28', '#18202f', '#1e2738', '#2a3447', '#e8edf7', '#8b95a9'), light: s('#f3f6fb', '#e9eef6', '#ffffff', '#f6f8fc', '#d9e0eb', '#141a26', '#66708a') },
   { id: 'graphite', name: 'Graphite', accent: '#D4D4D8', secondary: '#A1A1AA', dark: s('#161616', '#1b1b1b', '#212121', '#282828', '#343434', '#ededed', '#9a9a9a'), light: s('#f5f5f5', '#ededed', '#ffffff', '#fafafa', '#e0e0e0', '#1a1a1a', '#6e6e6e') },
@@ -29,7 +30,7 @@ export const THEMES: ThemePreset[] = [
   { id: 'sunset', name: 'Sunset', accent: '#F2A06B', secondary: '#E079C4', dark: s('#1a1520', '#1f1926', '#261f2e', '#2d2536', '#3c3247', '#f4eef8', '#a497b0'), light: s('#faf5f8', '#f2eaf0', '#ffffff', '#fcf8fa', '#e7dbe4', '#261c2c', '#7b6d85') },
 ];
 
-export const themeById = (id: string) => THEMES.find(t => t.id === id) ?? THEMES[0];
+export const themeById = (id: string) => THEMES.find(t => t.id === id) ?? THEMES.find(t => t.id === 'charcoal')!;
 
 export const FONTS = [
   { id: 'inter', name: 'Inter', stack: '"Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif' },

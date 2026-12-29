@@ -259,3 +259,7 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 :root:not(.show-scrollbars) *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 :root:not(.show-scrollbars) { scrollbar-width: none; }
 :root:not(.show-scrollbars)::-webkit-scrollbar { display: none; }
+
+/* ---------------- Pulse tiles: up / down colours ---------------- */
+:root { --up: #22d36b; --down: #ff5c72; }
+:root.light { --up: #0f9f4f; --down: #e0384f; }

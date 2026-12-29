@@ -74,7 +74,8 @@ export interface NoteTag { id: string; name: string; color: string; }
 export type WidgetType =
   | 'greeting' | 'calendar' | 'tasks' | 'music' | 'quicknote' | 'weather' | 'focus'
   | 'bookmarks' | 'habits' | 'upcoming' | 'worldclock' | 'finance' | 'stats' | 'alarms' | 'clipboard'
-  | 'clock' | 'countdown' | 'photo' | 'quote' | 'progress' | 'lyrics';
+  | 'clock' | 'countdown' | 'photo' | 'quote' | 'progress' | 'lyrics'
+  | 'pulse-tasks' | 'pulse-agenda' | 'pulse-habits' | 'pulse-week' | 'pulse-gauge' | 'pulse-activity' | 'pulse-map';
 export interface WidgetInstance {
   id: string;
   type: WidgetType;
@@ -83,13 +84,15 @@ export interface WidgetInstance {
   minimized: boolean;
   settings: Record<string, unknown>;
 }
-export type DashboardKind = 'personal' | 'work' | 'entertainment' | 'custom';
+export type DashboardKind = 'pulse' | 'personal' | 'work' | 'entertainment' | 'custom';
 export type WidgetStyle = 'default' | 'tinted' | 'bold' | 'bar' | 'transparent';
 export interface DashboardLook {
   accent?: string | null;
+  theme?: string | null;
+  footer?: boolean;
   background?: 'app' | 'plain' | 'gradient' | 'aurora' | 'dots' | 'grid';
   widgetStyle?: WidgetStyle;
-  titles?: 'normal' | 'small' | 'hidden';
+  titles?: 'large' | 'normal' | 'small' | 'hidden';
   icons?: boolean;
   spacing?: 'tight' | 'normal' | 'roomy';
   rowHeight?: 'short' | 'normal' | 'tall';
