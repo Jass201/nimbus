@@ -14,6 +14,7 @@ import { useTrackLyrics, useActiveLine } from '@/features/music/lrclib';
 import { YouTubeSlot } from '@/features/music/youtube/Surface';
 import { MusicAmbience } from '@/features/music/Ambience';
 import { StandbyDashboard } from './StandbyDashboard';
+import { StandbyToolbar } from './StandbyToolbar';
 import { themeById } from '@/app/themes';
 import { fmtTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
@@ -135,36 +136,44 @@ function StandbyScreen() {
   const ref = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState({ x: 0, y: 0 });
 
-  // Leave on any real input. A short grace period stops the click that opened it from closing it.
+  // Standby stays while you look around or use the tiles. It ends when you click empty space
+  // (anything that isn't a tile or a control) or press Esc. Moving the mouse just shows the cursor
+  // and the toolbar for a few seconds. A short grace period ignores the click that opened it.
+  const [chrome, setChrome] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const chromeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    let origin: { x: number; y: number } | null = null;
     const ready = () => Date.now() - since > 700;
-    const leave = (e: Event) => { if (!ready()) return; e.preventDefault(); e.stopPropagation(); stop(); };
+    const interactive = (el: EventTarget | null) => !!(el as Element | null)?.closest?.('[data-standby-ui], #ds-yt-host');
+    const down = (e: PointerEvent) => {
+      if (!ready() || interactive(e.target)) return;
+      e.preventDefault(); e.stopPropagation(); stop();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (!ready()) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (panel) setPanel(false); else stop(); return; }
+      // keys are free to use inside the toolbar and the customize panel
+      if (interactive(document.activeElement)) return;
+      if (['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { showChrome(); return; }
+      e.preventDefault(); e.stopPropagation(); stop();
+    };
+    const showChrome = () => { setChrome(true); clearTimeout(chromeTimer.current); chromeTimer.current = setTimeout(() => setChrome(false), 3000); };
+    let origin: { x: number; y: number } | null = null;
     const move = (e: PointerEvent) => {
       if (!origin) { origin = { x: e.clientX, y: e.clientY }; return; }
-      if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 12 && ready()) stop();
+      if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 6) showChrome();
     };
-    addEventListener('keydown', leave, { capture: true });
-    addEventListener('pointerdown', leave, { capture: true });
-    addEventListener('wheel', leave, { capture: true, passive: false });
-    addEventListener('touchstart', leave, { capture: true, passive: false });
+    addEventListener('pointerdown', down, { capture: true });
+    addEventListener('keydown', key, { capture: true });
     addEventListener('pointermove', move, { capture: true });
-    // the YouTube video is its own frame: entering or clicking it doesn't reach the page directly
-    const overVideo = (e: MouseEvent) => { if (ready() && (e.target as Element | null)?.closest?.('#ds-yt-host')) stop(); };
-    const blurred = () => { if (ready() && document.activeElement?.tagName === 'IFRAME') stop(); };
-    document.addEventListener('mouseover', overVideo, true);
-    addEventListener('blur', blurred);
     ref.current?.focus();
     return () => {
-      removeEventListener('keydown', leave, { capture: true });
-      removeEventListener('pointerdown', leave, { capture: true });
-      removeEventListener('wheel', leave, { capture: true });
-      removeEventListener('touchstart', leave, { capture: true });
+      removeEventListener('pointerdown', down, { capture: true });
+      removeEventListener('keydown', key, { capture: true });
       removeEventListener('pointermove', move, { capture: true });
-      document.removeEventListener('mouseover', overVideo, true);
-      removeEventListener('blur', blurred);
+      clearTimeout(chromeTimer.current);
     };
-  }, [since, stop]);
+  }, [since, stop, panel]);
 
   // Keep the screen on (only when the user turned this on; no permission prompt is involved).
   useEffect(() => {
@@ -231,7 +240,7 @@ function StandbyScreen() {
       role="dialog"
       aria-modal="true"
       aria-label="Standby"
-      className={cn('fixed inset-0 z-[100] cursor-none select-none overflow-hidden outline-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
+      className={cn('fixed inset-0 z-[100] select-none overflow-hidden outline-none', !chrome && !panel && 'cursor-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
       style={tileVars}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -246,7 +255,7 @@ function StandbyScreen() {
           <div className="ds-standby-shift h-full" style={{ transform: `translate(${shift.x / 3}px, ${shift.y / 3}px)` }}>
             <StandbyDashboard cfg={cfg} clock={clockFace(true)} animated={animated} />
           </div>
-          <p className={cn('ds-standby-hint absolute inset-x-0 bottom-[clamp(4px,1.2vmin,16px)] text-center text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
+          <p className={cn('ds-standby-hint absolute inset-x-0 bottom-[clamp(4px,1.2vmin,16px)] text-center text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Click empty space or press Esc to return</p>
         </div>
       ) : (
       <div className="relative flex h-full flex-col items-center justify-center p-8" style={{ opacity: cfg.brightness / 100 }}>
@@ -260,9 +269,10 @@ function StandbyScreen() {
           )}
           {clockFace(false)}
         </div>
-        <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
+        <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Click empty space or press Esc to return</p>
       </div>
       )}
+      <StandbyToolbar visible={chrome || panel} panel={panel} setPanel={setPanel} onExit={stop} />
       {/* YouTube's player has to stay visible while it plays */}
       {ytVideo && !featured && !dashboardLayout && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
     </motion.div>

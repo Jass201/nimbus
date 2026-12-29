@@ -8,6 +8,7 @@ import { usePlayer } from '@/features/music/player';
 import { YouTubeSlot } from '@/features/music/youtube/Surface';
 import { PulseTasksWidget, PulseAgendaWidget, PulseHabitsWidget, PulseWeekWidget, PulseGaugeWidget, PulseActivityWidget, PulseMapWidget } from '@/features/widgets/pulse';
 import type { WidgetInstance } from '@/types';
+import { useStandby } from './Standby';
 
 /* Standby "dashboard" layout: a big clock in the middle with tiles around it.
    The arrangement is chosen from the space available, so it works at any size:
@@ -106,7 +107,9 @@ export function StandbyDashboard({ cfg, clock, animated }: { cfg: StandbySetting
 function Tile({ id, slot, index, animated }: { id: string; slot: string; index: number; animated: boolean }) {
   const title = id === 'music' ? 'Now playing' : STANDBY_TILES.find(t => t.id === id)?.title ?? id;
   return (
-    <motion.section aria-label={title} style={{ gridArea: slot }}
+    <motion.section aria-label={title} style={{ gridArea: slot }} data-standby-ui
+      // opening something from a tile (an event, a task) leaves standby so you land on it
+      onClick={e => { if ((e.target as Element).closest('button, a')) setTimeout(() => useStandby.getState().stop(), 0); }}
       className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[clamp(12px,1.5vmin,22px)] border border-border bg-card [container-type:size]"
       initial={animated ? { opacity: 0, y: 18, scale: 0.97 } : false} animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={animated ? { opacity: 0, transition: { duration: 0.25 } } : undefined}
