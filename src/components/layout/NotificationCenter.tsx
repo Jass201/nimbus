@@ -19,7 +19,7 @@ export function NotificationCenter() {
       <Tooltip content="Notifications">
         <PopoverTrigger asChild>
           <Button variant="subtle" size="icon-sm" className="relative" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
-            <Bell />{unread > 0 && <span key={unread} className="ds-check-pop absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-fg">{unread}</span>}
+            <motion.span key={`bell-${unread}`} className="grid place-items-center" style={{ transformOrigin: '50% 10%' }} initial={false} animate={unread > 0 ? { rotate: [0, -18, 14, -9, 5, 0] } : { rotate: 0 }} transition={{ duration: 0.7, ease: 'easeOut' }}><Bell /></motion.span>{unread > 0 && <span key={unread} className="ds-check-pop absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-fg">{unread}</span>}
           </Button>
         </PopoverTrigger>
       </Tooltip>

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import { CustomCursor } from '@/components/layout/CustomCursor';
 import { useSettings, useDockSettings } from '@/stores/settings';
 import { MotionConfig } from 'framer-motion';
 import { TooltipProvider } from '@/components/ui/misc';
@@ -46,7 +47,8 @@ export function App() {
             </Route>
           </Routes>
         </HashRouter>
-        <Toaster theme="dark" position="bottom-right" offset={toastOffset} toastOptions={{ style: { background: 'var(--elevated)', border: '1px solid var(--border)', color: 'var(--text)' } }} />
+        <CustomCursor />
+      <Toaster theme="dark" position="bottom-right" offset={toastOffset} toastOptions={{ style: { background: 'var(--elevated)', border: '1px solid var(--border)', color: 'var(--text)' } }} />
       </TooltipProvider>
     </QueryClientProvider>
     </MotionConfig>

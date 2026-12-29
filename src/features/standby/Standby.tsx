@@ -242,6 +242,7 @@ function StandbyScreen() {
       aria-label="Standby"
       className={cn('fixed inset-0 z-[100] select-none overflow-hidden outline-none', !chrome && !panel && 'cursor-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
       style={tileVars}
+      data-hide-cursor={!chrome && !panel ? '' : undefined}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.45, ease: EASE } }}

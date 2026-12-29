@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,filter,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] cursor-pointer select-none',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,filter,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] cursor-pointer select-none',
   {
     variants: {
       variant: {
@@ -32,8 +32,23 @@ export const buttonVariants = cva(
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> { asChild?: boolean; }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild, ...props }, ref) => {
+/** A soft ripple from where you pressed. Drawn in its own clipped layer so badges on the button aren't cut off. */
+function ripple(e: React.PointerEvent<HTMLElement>) {
+  if (document.documentElement.classList.contains('reduce-motion') || e.button !== 0) return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  let host = el.querySelector<HTMLSpanElement>(':scope > .ds-ripple-host');
+  if (!host) { host = document.createElement('span'); host.className = 'ds-ripple-host'; el.appendChild(host); }
+  const s = document.createElement('span');
+  const size = Math.max(r.width, r.height) * 2.2;
+  s.className = 'ds-ripple';
+  Object.assign(s.style, { width: `${size}px`, height: `${size}px`, left: `${e.clientX - r.left - size / 2}px`, top: `${e.clientY - r.top - size / 2}px` });
+  host.appendChild(s);
+  s.addEventListener('animationend', () => s.remove(), { once: true });
+}
+
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild, onPointerDown, ...props }, ref) => {
   const Comp = asChild ? Slot : 'button';
-  return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} onPointerDown={(e: React.PointerEvent<HTMLButtonElement>) => { if (variant !== 'link') ripple(e); onPointerDown?.(e); }} {...props} />;
 });
 Button.displayName = 'Button';

@@ -79,6 +79,8 @@ export function AppShell() {
 
   // Panorama: pages slide in from the side you're moving towards (by position in the menu)
   const section = location.pathname.split('/')[1];
+  // a new page starts at the top instead of keeping the previous page's scroll position
+  useEffect(() => { document.getElementById('main')?.scrollTo({ top: 0 }); }, [section]);
   const idx = SECTION_ORDER.indexOf(section);
   const prevIdx = useRef(idx);
   const dirRef = useRef(1);

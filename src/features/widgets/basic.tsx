@@ -1,3 +1,4 @@
+import { CountUp } from '@/components/ui/count-up';
 import { cn } from '@/lib/utils';
 import { useStoredImage } from '@/lib/useStoredImage';
 import { usePlayer } from '@/features/music/player';
@@ -145,11 +146,11 @@ export function StatsWidget() {
   const rate = tasks.length ? Math.round((tasks.filter(t => t.status === 'done').length / tasks.length) * 100) : 0;
   const focusToday = sessions.filter(s => s.kind === 'focus' && new Date(s.completedAt).toDateString() === new Date().toDateString()).reduce((a, s) => a + s.minutes, 0);
   const best = Math.max(0, ...habits.map(h => habitStreak(entries, h.id)));
-  const stats = [['Done this week', doneWeek], ['Completion', `${rate}%`], ['Focus today', `${focusToday}m`], ['Best streak', `${best}d`]] as const;
+  const stats = [['Done this week', doneWeek, ''], ['Completion', rate, '%'], ['Focus today', focusToday, 'm'], ['Best streak', best, 'd']] as const;
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="grid flex-1 grid-cols-2 gap-2">
-        {stats.map(([k, v]) => <div key={k} className="rounded-lg bg-elevated p-2.5"><p className="text-lg font-semibold tnum">{v}</p><p className="text-[11px] text-muted">{k}</p></div>)}
+        {stats.map(([k, v, u]) => <div key={k} className="rounded-lg bg-elevated p-2.5"><p className="text-lg font-semibold tnum"><CountUp value={v} />{u}</p><p className="text-[11px] text-muted">{k}</p></div>)}
       </div>
       <Progress value={rate} />
     </div>

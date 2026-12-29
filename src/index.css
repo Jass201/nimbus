@@ -271,3 +271,61 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 @container (min-aspect-ratio: 9 / 5) { .pulse-tasks { flex-direction: row; align-items: center; justify-content: space-around; } .pulse-tasks .pt-y, .pulse-tasks .pt-t { display: block; } }
 /* no notification pop-ups over standby */
 :root.standby-on [data-sonner-toaster] { display: none !important; }
+
+/* ---------------- Custom cursor ---------------- */
+html.custom-cursor, html.custom-cursor * { cursor: none !important; }
+/* places that keep the real cursor */
+html.custom-cursor :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, [contenteditable="true"], [contenteditable=""], .ProseMirror, .ProseMirror *) { cursor: text !important; }
+html.custom-cursor :is(.cursor-nwse-resize, .cursor-ew-resize, .cursor-ns-resize, .cursor-col-resize, .cursor-row-resize) { cursor: nwse-resize !important; }
+html.custom-cursor :is(.fc-event-resizer, .fc-event-resizer *) { cursor: ns-resize !important; }
+html.custom-cursor :is([data-dnd-handle], [data-dnd-handle] *):active { cursor: grabbing !important; }
+html.custom-cursor iframe { cursor: auto !important; }
+
+.ds-cursor-dot, .ds-cursor-ring { position: fixed; left: 0; top: 0; z-index: 2147483646; pointer-events: none; opacity: 0; transition: opacity 0.18s ease, width 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.25s; will-change: transform; }
+.ds-cursor-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg) 70%, transparent); }
+.ds-cursor-ring { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--primary) 70%, transparent); }
+.ds-cursor-ring.is-hover { background: color-mix(in srgb, var(--primary) 14%, transparent); border-color: var(--primary); }
+.ds-cursor-ring.is-click { animation: ds-cursor-click 0.45s ease-out; }
+@keyframes ds-cursor-click { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+/* dot style: no ring, the dot grows into a soft disc over clickable things */
+.ds-cursor-ring.ds-cursor-dot { display: none; }
+.ds-cursor-dot.ds-cursor-dot.is-hover { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+/* glow style: dot with a wide soft halo that trails behind */
+.ds-cursor-ring.ds-cursor-glow { width: 120px; height: 120px; border: 0; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 28%, transparent), transparent 65%); }
+.ds-cursor-ring.ds-cursor-glow.is-hover { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 42%, transparent), transparent 65%); }
+:root.light .ds-cursor-ring.ds-cursor-glow { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent), transparent 65%); }
+
+/* ---------------- More motion ---------------- */
+.ds-ripple-host { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.ds-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.18; transform: scale(0); animation: ds-ripple 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes ds-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* progress bars fill in when they appear */
+.ds-bar { transform-origin: left; animation: ds-bar-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes ds-bar-in { from { transform: scaleX(0); } }
+
+/* empty-state icons drift gently */
+.ds-empty { animation: ds-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.ds-float { animation: ds-float 3.6s ease-in-out infinite; }
+@keyframes ds-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes ds-fade-up { from { opacity: 0; transform: translateY(8px); } }
+
+/* loading placeholders shimmer instead of blinking */
+.ds-shimmer { background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%); background-size: 200% 100%; animation: ds-shimmer 1.4s linear infinite; }
+@keyframes ds-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* icons in buttons react a little on hover */
+button:not(:disabled):hover > svg:first-child, a:hover > svg:first-child { transform: scale(1.08); }
+button > svg, a > svg { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* cards ease in as they scroll into view (browsers that support scroll-driven animations) */
+@supports (animation-timeline: view()) {
+  main .ds-card, main .ds-reveal { animation: ds-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  @keyframes ds-reveal { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+}
+
+/* menu items slide a touch when highlighted */
+[role="menuitem"] { transition: background-color 0.15s, padding-left 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+[role="menuitem"][data-highlighted] { padding-left: 0.85rem; }
+
+.reduce-motion .ds-ripple, .reduce-motion .ds-float, .reduce-motion .ds-shimmer, .reduce-motion .ds-bar, .reduce-motion .ds-empty, .reduce-motion main .ds-card, .reduce-motion main .ds-reveal { animation: none !important; }

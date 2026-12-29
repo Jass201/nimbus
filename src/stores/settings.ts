@@ -65,6 +65,7 @@ export interface Settings {
   sidebarPeek: boolean;
   pageTransition: 'panorama' | 'fade' | 'none';
   showScrollbars: boolean;
+  cursor: 'ring' | 'dot' | 'glow' | 'system';
   menuIcons: IconTheme;
   dock: DockSettings;
   animations: 'system' | 'full' | 'reduced';
@@ -122,6 +123,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   sidebarPeek: true,
   pageTransition: 'panorama',
   showScrollbars: false,
+  cursor: 'ring',
   menuIcons: 'minimal',
   dock: DOCK_DEFAULTS,
   animations: 'system',

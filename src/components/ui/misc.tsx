@@ -60,8 +60,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 /* Switch */
 export function Switch({ className, ...p }: Sw.SwitchProps) {
   return (
-    <Sw.Root className={cn('relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-border transition-colors data-[state=checked]:bg-primary', className)} {...p}>
-      <Sw.Thumb className="block size-4 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px]" />
+    <Sw.Root className={cn('group/sw relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-border transition-colors duration-300 data-[state=checked]:bg-primary', className)} {...p}>
+      <Sw.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow transition-[transform,width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active/sw:w-5 data-[state=checked]:translate-x-[18px] data-[state=checked]:group-active/sw:translate-x-[14px]" />
     </Sw.Root>
   );
 }
@@ -126,15 +126,15 @@ export function Kbd({ children }: { children: React.ReactNode }) {
 export function Progress({ value, className, color }: { value: number; className?: string; color?: string }) {
   return (
     <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-border', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: color ?? 'var(--primary)' }} />
+      <div className="ds-bar h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: color ?? 'var(--primary)' }} />
     </div>
   );
 }
 
 export function EmptyState({ icon: Icon, title, description, action, className }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: string; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-2 px-6 py-10 text-center', className)}>
-      <div className="grid size-11 place-items-center rounded-xl bg-elevated text-muted"><Icon className="size-5" /></div>
+    <div className={cn('ds-empty flex flex-col items-center justify-center gap-2 px-6 py-10 text-center', className)}>
+      <div className="ds-float grid size-11 place-items-center rounded-xl bg-elevated text-muted"><Icon className="size-5" /></div>
       <p className="text-sm font-medium">{title}</p>
       {description && <p className="max-w-xs text-xs text-muted">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -147,5 +147,5 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-elevated', className)} />;
+  return <div className={cn('ds-shimmer rounded-md bg-elevated', className)} />;
 }

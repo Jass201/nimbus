@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { usePrefersReducedMotion } from '@/app/useTheme';
 import { ZONES, timeIn } from '@/lib/zones';
 import { useNow } from './basic';
+import { useCountUp, CountUp } from '@/components/ui/count-up';
 import type { WidgetProps } from './types';
 
 /* "Pulse" tiles: very large numbers, small units, and green/red change against an earlier period,
@@ -28,7 +29,7 @@ function compact(n: number): [string, string] {
   if (a >= 1e6) return [(n / 1e6).toFixed(1).replace(/\.0$/, ''), 'M'];
   if (a >= 1e4) return [(n / 1e3).toFixed(1).replace(/\.0$/, ''), 'K'];
   if (a >= 1e3) return [(n / 1e3).toFixed(1).replace(/\.0$/, ''), 'K'];
-  return [String(Math.round(n)), ''];
+  return [String(Number.isInteger(n) ? n : +n.toFixed(1)), ''];
 }
 
 function Big({ value, unit, size = 'xl' }: { value: string; unit?: string; size?: 'xl' | 'lg' | 'md' }) {
@@ -55,7 +56,8 @@ export function Delta({ value, unit = '', label }: { value: number; unit?: strin
 }
 
 function Stat({ value, label, delta, deltaLabel, size, unit }: { value: number; label: string; delta?: number; deltaLabel?: string; size?: 'xl' | 'lg' | 'md'; unit?: string }) {
-  const [v, u] = compact(value);
+  const anim = useCountUp(value);
+  const [v, u] = compact(Number.isInteger(value) ? Math.round(anim) : Math.round(anim * 10) / 10);
   return (
     <div className="min-w-0">
       <Big value={v} unit={u + (unit ?? '')} size={size} />
@@ -222,7 +224,7 @@ export function PulseGaugeWidget({ settings }: WidgetProps<{ metric?: string; go
         <text x={pt(0)[0]} y={cy + 44} textAnchor="middle" fontSize="12" fill="var(--text)" opacity="0.85">0</text>
         <text x={pt(100)[0]} y={cy + 44} textAnchor="middle" fontSize="12" fill="var(--text)" opacity="0.85">100</text>
       </svg>
-      <p className="-mt-8 text-[clamp(32px,15cqw,64px)] font-semibold leading-none tracking-tight tnum">{value}{metric !== 'completion' && <span className="text-[0.45em]">%</span>}</p>
+      <p className="-mt-8 text-[clamp(32px,15cqw,64px)] font-semibold leading-none tracking-tight tnum"><CountUp value={value} />{metric !== 'completion' && <span className="text-[0.45em]">%</span>}</p>
       <p className="mt-1 text-center text-xs text-muted">{caption}</p>
     </Box>
   );
