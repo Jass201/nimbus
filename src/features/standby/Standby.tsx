@@ -13,6 +13,8 @@ import { usePalette } from '@/features/music/color';
 import { useTrackLyrics, useActiveLine } from '@/features/music/lrclib';
 import { YouTubeSlot } from '@/features/music/youtube/Surface';
 import { MusicAmbience } from '@/features/music/Ambience';
+import { StandbyDashboard } from './StandbyDashboard';
+import { themeById } from '@/app/themes';
 import { fmtTime } from '@/lib/date';
 import { cn } from '@/lib/utils';
 
@@ -71,6 +73,7 @@ function useClock(seconds: boolean) {
 
 export function Standby() {
   const active = useStandby(s => s.active);
+  useEffect(() => { document.documentElement.classList.toggle('standby-on', active); }, [active]);
   return <AnimatePresence>{active && <StandbyScreen key="standby" />}</AnimatePresence>;
 }
 
@@ -185,11 +188,41 @@ function StandbyScreen() {
   const track = player.state?.track ?? null;
   const art = track?.album.images[0]?.url;
   const darkBg = useDarkBackdrop(cfg);
+  const isLightUi = !darkBg && document.documentElement.classList.contains('light');
   const animated = cfg.motion;
   const time = timeFormat === '12h' ? format(now, 'h:mm') : format(now, 'HH:mm');
   // YouTube's player must stay visible while it plays and nothing may cover or dim it
   const ytVideo = player.provider === 'youtube' && !!track;
-  const featured = ytVideo && cfg.video !== 'corner';
+  const dashboardLayout = cfg.layout === 'dashboard';
+  const featured = ytVideo && cfg.video !== 'corner' && !dashboardLayout;
+  // the dashboard layout can bring its own (Pulse) colours, only inside standby
+  const tileVars = dashboardLayout && cfg.tileTheme === 'pulse' ? (() => { const s = themeById('pulse')[isLightUi ? 'light' : 'dark']; return { '--bg': s.bg, '--card': s.card, '--elevated': s.elevated, '--border': s.border, '--text': s.text, '--muted': s.muted, color: s.text } as React.CSSProperties; })() : undefined;
+  const clockFace = (big: boolean) => (
+    <motion.div className="flex flex-col items-center gap-[clamp(8px,3cqh,24px)] text-center"
+      initial={animated ? { opacity: 0, scale: 0.94, y: 18, filter: 'blur(14px)' } : { opacity: 0 }}
+      animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+      exit={animated ? { opacity: 0, scale: 1.04, filter: 'blur(8px)', transition: { duration: 0.35, ease: EASE } } : { opacity: 0 }}
+      transition={{ delay: 0.2, duration: 1, ease: EASE }}>
+      {cfg.clock === 'analog' ? (
+        <AnalogClock now={now} seconds={cfg.showSeconds} animated={animated} className={big ? 'size-[min(86cqw,70cqh)]' : undefined} />
+      ) : (
+        <div className={cn('flex items-baseline font-light leading-none tracking-tight tnum', big ? (cfg.clock === 'minimal' ? 'text-[min(22cqw,40cqh)] opacity-80' : 'text-[min(30cqw,52cqh)]') : cfg.clock === 'minimal' ? 'text-[clamp(56px,11vw,120px)] opacity-80' : featured ? 'text-[clamp(64px,10vw,170px)]' : 'text-[clamp(84px,19vw,220px)]')} aria-label={`Time ${time}`}>
+          <RollingText text={time} animated={animated} />
+          {cfg.showSeconds && <span className={cn('ml-3 text-[0.28em]', darkBg ? 'text-white/55' : 'text-muted')}><RollingText text={format(now, 'ss')} animated={animated} /></span>}
+          {timeFormat === '12h' && <span className={cn('ml-3 text-[0.2em] font-medium uppercase', darkBg ? 'text-white/55' : 'text-muted')}>{format(now, 'a')}</span>}
+        </div>
+      )}
+      {cfg.showDate && (
+        <motion.p className={cn('font-medium', big ? 'text-[clamp(14px,min(4.4cqw,7cqh),34px)]' : cfg.clock === 'minimal' ? 'text-base' : 'text-lg md:text-xl', darkBg ? 'text-white/70' : 'text-muted')}
+          initial={animated ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.8, ease: EASE }}>
+          {format(now, 'EEEE, d MMMM')}
+        </motion.p>
+      )}
+      {cfg.showLyrics && <StandbyLyric track={track} darkBg={darkBg} />}
+      {!big && <InfoRow cfg={cfg} track={track} art={art} isPlaying={!!player.state?.isPlaying} darkBg={darkBg} animated={animated} />}
+    </motion.div>
+  );
+
 
   return (
     <motion.div
@@ -198,7 +231,8 @@ function StandbyScreen() {
       role="dialog"
       aria-modal="true"
       aria-label="Standby"
-      className={cn('fixed inset-0 z-[100] cursor-none select-none overflow-hidden outline-none', darkBg && 'text-[#f1f1f5]')}
+      className={cn('fixed inset-0 z-[100] cursor-none select-none overflow-hidden outline-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
+      style={tileVars}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.45, ease: EASE } }}
@@ -207,6 +241,14 @@ function StandbyScreen() {
       <motion.div className="absolute inset-0" initial={animated ? { scale: 1.08 } : false} animate={{ scale: 1 }} exit={animated ? { scale: 1.04, transition: { duration: 0.45, ease: EASE } } : undefined} transition={{ duration: 1.6, ease: EASE }}>
         <StandbyBackground cfg={cfg} art={art} />
       </motion.div>
+      {dashboardLayout ? (
+        <div className="relative h-full p-[clamp(10px,2.2vmin,40px)] pb-[clamp(24px,4vmin,56px)]" style={{ opacity: cfg.brightness / 100 }}>
+          <div className="ds-standby-shift h-full" style={{ transform: `translate(${shift.x / 3}px, ${shift.y / 3}px)` }}>
+            <StandbyDashboard cfg={cfg} clock={clockFace(true)} animated={animated} />
+          </div>
+          <p className={cn('ds-standby-hint absolute inset-x-0 bottom-[clamp(4px,1.2vmin,16px)] text-center text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
+        </div>
+      ) : (
       <div className="relative flex h-full flex-col items-center justify-center p-8" style={{ opacity: cfg.brightness / 100 }}>
         <div className={cn('ds-standby-shift', featured && 'flex w-full max-w-[1500px] flex-col items-center gap-10 lg:flex-row lg:justify-center lg:gap-16')} style={{ transform: `translate(${shift.x}px, ${shift.y}px)` }}>
           {featured && (
@@ -216,36 +258,13 @@ function StandbyScreen() {
               <YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" />
             </motion.div>
           )}
-          <motion.div
-            className="flex flex-col items-center gap-6 text-center"
-            initial={animated ? { opacity: 0, scale: 0.94, y: 18, filter: 'blur(14px)' } : { opacity: 0 }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-            exit={animated ? { opacity: 0, scale: 1.04, filter: 'blur(8px)', transition: { duration: 0.35, ease: EASE } } : { opacity: 0 }}
-            transition={{ delay: 0.2, duration: 1, ease: EASE }}
-          >
-            {cfg.clock === 'analog' ? (
-              <AnalogClock now={now} seconds={cfg.showSeconds} animated={animated} />
-            ) : (
-              <div className={cn('flex items-baseline font-light leading-none tracking-tight tnum', cfg.clock === 'minimal' ? 'text-[clamp(56px,11vw,120px)] opacity-80' : featured ? 'text-[clamp(64px,10vw,170px)]' : 'text-[clamp(84px,19vw,220px)]')} aria-label={`Time ${time}`}>
-                <RollingText text={time} animated={animated} />
-                {cfg.showSeconds && <span className={cn('ml-3 text-[0.28em]', darkBg ? 'text-white/55' : 'text-muted')}><RollingText text={format(now, 'ss')} animated={animated} /></span>}
-                {timeFormat === '12h' && <span className={cn('ml-3 text-[0.2em] font-medium uppercase', darkBg ? 'text-white/55' : 'text-muted')}>{format(now, 'a')}</span>}
-              </div>
-            )}
-            {cfg.showDate && (
-              <motion.p className={cn('font-medium', cfg.clock === 'minimal' ? 'text-base' : 'text-lg md:text-xl', darkBg ? 'text-white/70' : 'text-muted')}
-                initial={animated ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.8, ease: EASE }}>
-                {format(now, 'EEEE, d MMMM')}
-              </motion.p>
-            )}
-            {cfg.showLyrics && <StandbyLyric track={track} darkBg={darkBg} />}
-            <InfoRow cfg={cfg} track={track} art={art} isPlaying={!!player.state?.isPlaying} darkBg={darkBg} animated={animated} />
-          </motion.div>
+          {clockFace(false)}
         </div>
         <p className={cn('ds-standby-hint absolute bottom-8 text-xs', darkBg ? 'text-white/50' : 'text-muted')}>Move the mouse or press any key to return</p>
       </div>
+      )}
       {/* YouTube's player has to stay visible while it plays */}
-      {ytVideo && !featured && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
+      {ytVideo && !featured && !dashboardLayout && <div className="absolute bottom-6 right-6 w-[min(356px,calc(100vw-48px))] overflow-hidden rounded-xl shadow-2xl"><YouTubeSlot z={110} className="aspect-video w-full min-h-[200px]" /></div>}
     </motion.div>
   );
 }
@@ -344,12 +363,12 @@ function Equalizer() {
   );
 }
 
-function AnalogClock({ now, seconds, animated }: { now: Date; seconds: boolean; animated: boolean }) {
+function AnalogClock({ now, seconds, animated, className }: { now: Date; seconds: boolean; animated: boolean; className?: string }) {
   // Continuous angles so CSS transitions never spin backwards at the top of the dial.
   const total = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
   const hand = (deg: number, transition: string): React.CSSProperties => ({ transform: `rotate(${deg}deg)`, transformOrigin: '100px 100px', transition: animated ? transition : undefined });
   return (
-    <svg viewBox="0 0 200 200" className="size-[min(60vw,52vh)]" role="img" aria-label={`Time ${format(now, 'HH:mm')}`}>
+    <svg viewBox="0 0 200 200" className={className ?? 'size-[min(60vw,52vh)]'} role="img" aria-label={`Time ${format(now, 'HH:mm')}`}>
       <motion.circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1.5"
         initial={animated ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: EASE, delay: 0.2 }} />
       {Array.from({ length: 60 }, (_, i) => (

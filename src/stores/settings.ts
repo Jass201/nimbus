@@ -28,6 +28,9 @@ export interface StandbySettings {
   showMusic: boolean;
   showLyrics: boolean;
   video: 'featured' | 'corner';
+  layout: 'dashboard' | 'clock';
+  tiles: string[];
+  tileTheme: 'pulse' | 'app';
   background: 'app' | 'theme' | 'black' | 'gradient' | 'aurora' | 'image' | 'artwork';
   brightness: number;
   imageDim: number;
@@ -87,7 +90,7 @@ export const DOCK_DEFAULTS: DockSettings = { style: 'mac', position: 'bottom', a
 export const useDockSettings = () => ({ ...DOCK_DEFAULTS, ...useSettings(s => s.dock) });
 export const getDockSettings = () => ({ ...DOCK_DEFAULTS, ...useSettings.getState().dock });
 
-export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, video: 'featured', background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
+export const STANDBY_DEFAULTS: StandbySettings = { enabled: true, idleMinutes: 5, clock: 'digital', showSeconds: false, showDate: true, showWeather: true, showEvents: true, showMusic: true, showLyrics: true, video: 'featured', layout: 'dashboard', tiles: ['tasks', 'agenda', 'map', 'week', 'habits', 'gauge', 'activity', 'weather'], tileTheme: 'pulse', background: 'app', brightness: 100, imageDim: 35, motion: true, keepAwake: false };
 /** Stored standby settings merged over defaults, so older saves gain new options. */
 export const useStandbySettings = () => ({ ...STANDBY_DEFAULTS, ...useSettings(s => s.standby) });
 

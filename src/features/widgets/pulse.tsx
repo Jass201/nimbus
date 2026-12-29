@@ -81,10 +81,13 @@ export function PulseTasksWidget() {
   const today = between(startOfDay(now), now);
   const yesterday = between(startOfDay(subDays(now, 1)), endOfDay(subDays(now, 1)));
   return (
-    <Box className="flex flex-col justify-between gap-4 py-1">
-      <Stat value={week} label={`task${week === 1 ? '' : 's'} done this week`} delta={week - lastWeekSoFar} deltaLabel="vs last week" />
-      <Stat value={today} label="today" size="lg" />
-      <Stat value={yesterday} label="yesterday" size="lg" />
+    <Box>
+      {/* drops "yesterday", then "today", as the tile gets shorter; becomes a row when it's wide */}
+      <div className="pulse-tasks h-full gap-4 py-1">
+        <Stat value={week} label={`task${week === 1 ? '' : 's'} done this week`} delta={week - lastWeekSoFar} deltaLabel="vs last week" />
+        <div className="pt-t"><Stat value={today} label="today" size="lg" /></div>
+        <div className="pt-y"><Stat value={yesterday} label="yesterday" size="lg" /></div>
+      </div>
     </Box>
   );
 }

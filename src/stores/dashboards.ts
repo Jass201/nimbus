@@ -41,12 +41,12 @@ interface S {
   updateWidgetSettings: (wid: string, patch: Record<string, unknown>) => void;
   removeWidget: (wid: string) => void;
   moveWidget: (fromId: string, toId: string) => void;
-  /** set once the Daily pulse dashboard has been added for people who had dashboards before it existed */
-  pulseAdded: boolean;
-  ensurePulse: () => void;
+  /** the Daily pulse tiles now live in standby; this removes the dashboard added automatically before */
+  pulseRemoved: boolean;
+  removeAutoPulse: () => void;
 }
 
-const initial = [make('Daily pulse', 'pulse'), make('Personal', 'personal'), make('Work', 'work'), make('Entertainment', 'entertainment')];
+const initial = [make('Personal', 'personal'), make('Work', 'work'), make('Entertainment', 'entertainment')];
 
 export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
   const mutateActive = (fn: (widgets: WidgetInstance[]) => WidgetInstance[]) =>
@@ -55,8 +55,15 @@ export const useDashboards = createPersisted<S>('dashboards', (set, get) => {
     dashboards: initial,
     activeId: initial[0].id,
     editing: false,
-    pulseAdded: false,
-    ensurePulse: () => { const s = get(); if (s.pulseAdded) return; if (s.dashboards.some(x => x.kind === 'pulse')) { set({ pulseAdded: true }); return; } const d = make('Daily pulse', 'pulse'); set({ dashboards: [d, ...s.dashboards], activeId: d.id, pulseAdded: true }); },
+    pulseRemoved: false,
+    removeAutoPulse: () => {
+      const s = get(); if (s.pulseRemoved) return;
+      const auto = s.dashboards.filter(d => d.kind === 'pulse' && d.name === 'Daily pulse');
+      auto.forEach(d => tomb('dashboards', d.id));
+      const rest = s.dashboards.filter(d => !auto.includes(d));
+      if (!rest.length) { set({ pulseRemoved: true }); return; }
+      set({ dashboards: rest, activeId: rest.some(d => d.id === s.activeId) ? s.activeId : rest[0].id, pulseRemoved: true });
+    },
     setActive: activeId => set({ activeId }),
     setEditing: editing => set({ editing }),
     create: (name, kind) => { const d = make(name, kind); set(s => ({ dashboards: [...s.dashboards, d], activeId: d.id })); return d.id; },

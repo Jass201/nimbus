@@ -6,6 +6,7 @@ import { set as idbSet, del as idbDel, get as idbGet, keys as idbKeys, delMany a
 import { User, Palette, LayoutDashboard, Bell, Plug, Database, Shield, Cloud, Copy, Check, Download, Upload, Trash2, RotateCcw, ExternalLink, Music2, CloudSun, CalendarDays, LogOut, RefreshCw, Image as ImageIcon, Save, MonitorPause, Square, Sunrise, Waves, Grip, Grid3x3, Layers, Moon, Disc3, PanelsTopLeft, ChevronUp, ChevronDown, PanelLeft, PanelBottom, Minus as MinusIcon } from 'lucide-react';
 import { THEMES, STYLES, FONTS, themeById } from '@/app/themes';
 import { startStandby } from '@/features/standby/Standby';
+import { STANDBY_TILES } from '@/features/standby/StandbyDashboard';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
@@ -378,6 +379,35 @@ function DockItemsEditor({ dock, setDock }: { dock: DockSettings; setDock: (p: P
   );
 }
 
+function StandbyTilesEditor({ tiles, onChange }: { tiles: string[]; onChange: (t: string[]) => void }) {
+  const hidden = STANDBY_TILES.filter(t => !tiles.includes(t.id));
+  const title = (id: string) => STANDBY_TILES.find(t => t.id === id)?.title ?? id;
+  const move = (i: number, d: number) => { const n = [...tiles]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; onChange(n); };
+  return (
+    <div>
+      <p className="mb-1 text-sm">Tiles</p>
+      <p className="mb-2 text-xs text-muted">Higher tiles get a place first when space is limited. What’s playing is added automatically.</p>
+      <ul className="flex flex-col gap-1" aria-label="Standby tiles">
+        {tiles.map((id, i) => (
+          <li key={id} className="flex items-center gap-2 rounded-lg bg-elevated px-3 py-1.5">
+            <span className="w-5 text-xs text-muted tnum">{i + 1}</span>
+            <span className="flex-1 text-[13px]">{title(id)}</span>
+            <Button size="icon-xs" variant="subtle" aria-label={`Move ${title(id)} up`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp /></Button>
+            <Button size="icon-xs" variant="subtle" aria-label={`Move ${title(id)} down`} disabled={i === tiles.length - 1} onClick={() => move(i, 1)}><ChevronDown /></Button>
+            <Switch checked aria-label={`Show ${title(id)} in standby`} onCheckedChange={() => onChange(tiles.filter(x => x !== id))} />
+          </li>
+        ))}
+        {hidden.map(t => (
+          <li key={t.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 opacity-60">
+            <span className="w-5" /><span className="flex-1 text-[13px]">{t.title}</span>
+            <Switch checked={false} aria-label={`Show ${t.title} in standby`} onCheckedChange={() => onChange([...tiles, t.id])} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function StandbySettings() {
   const s = useSettings();
   const sb = useStandbySettings();
@@ -405,6 +435,20 @@ function StandbySettings() {
             options={[1, 2, 3, 5, 10, 15, 30, 60].map(m => ({ value: String(m), label: m === 60 ? '1 hour' : `${m} minute${m > 1 ? 's' : ''}` }))} />
         </Row>
         <div><Button size="sm" variant="secondary" onClick={() => setTimeout(startStandby, 50)}><MonitorPause /> Preview standby</Button></div>
+      </Section>
+      <Section title="Layout" description="Dashboard shows a big clock with tiles around it, arranged to fit any screen size.">
+        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Standby layout">
+          <LayoutCard active={sb.layout === 'dashboard'} label="Dashboard" onClick={() => set({ layout: 'dashboard' })}>
+            <div className="absolute inset-1.5 grid grid-cols-[1fr_1.4fr_1fr] grid-rows-3 gap-1">{['a', 'b', 'c', 'd', 'clock', 'e', 'f', 'g', 'h'].map(k => k === 'clock' ? <span key={k} className="grid place-items-center text-[11px] font-semibold tnum">12:00</span> : <span key={k} className="rounded-[3px] bg-[#272559]" />)}</div>
+          </LayoutCard>
+          <LayoutCard active={sb.layout === 'clock'} label="Clock" onClick={() => set({ layout: 'clock' })}>
+            <div className="absolute inset-0 grid place-items-center text-xl font-light tnum">12:00</div>
+          </LayoutCard>
+        </div>
+        {sb.layout === 'dashboard' && <>
+          <Row label="Tile colours" hint="Pulse uses its own navy colours in standby only."><Segmented value={sb.tileTheme} onChange={v => set({ tileTheme: v })} options={[{ value: 'pulse', label: 'Pulse' }, { value: 'app', label: 'Same as app' }]} /></Row>
+          <StandbyTilesEditor tiles={sb.tiles} onChange={tiles => set({ tiles })} />
+        </>}
       </Section>
       <Section title="Look">
         <Row label="Clock"><Segmented value={sb.clock} onChange={v => set({ clock: v })} options={[{ value: 'digital', label: 'Digital' }, { value: 'analog', label: 'Analog' }, { value: 'minimal', label: 'Minimal' }]} /></Row>

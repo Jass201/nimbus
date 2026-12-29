@@ -263,3 +263,11 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 /* ---------------- Pulse tiles: up / down colours ---------------- */
 :root { --up: #22d36b; --down: #ff5c72; }
 :root.light { --up: #0f9f4f; --down: #e0384f; }
+
+/* Pulse "Tasks done" tile adapts to its shape */
+.pulse-tasks { display: flex; flex-direction: column; justify-content: space-between; }
+@container (max-height: 400px) { .pulse-tasks .pt-y { display: none; } }
+@container (max-height: 250px) { .pulse-tasks .pt-t { display: none; } }
+@container (min-aspect-ratio: 9 / 5) { .pulse-tasks { flex-direction: row; align-items: center; justify-content: space-around; } .pulse-tasks .pt-y, .pulse-tasks .pt-t { display: block; } }
+/* no notification pop-ups over standby */
+:root.standby-on [data-sonner-toaster] { display: none !important; }

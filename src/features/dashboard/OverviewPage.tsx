@@ -82,8 +82,8 @@ export default function OverviewPage() {
     setOverride({ accent: look.accent ?? null, preset: look.theme ?? null, background: look.background && look.background !== 'app' ? look.background : null });
   }, [look.accent, look.theme, look.background, setOverride]);
   useEffect(() => () => setOverride({ accent: null, preset: null, background: null }), [setOverride]);
-  // add the Daily pulse dashboard once for people who had dashboards before it existed
-  useEffect(() => { useDashboards.getState().ensurePulse(); }, []);
+  // the Daily pulse dashboard moved to standby: remove the copy that was added automatically before
+  useEffect(() => { useDashboards.getState().removeAutoPulse(); }, []);
 
   return (
     <div className="flex flex-col gap-4">
@@ -396,7 +396,7 @@ function WidgetLibrary({ open, onOpenChange }: { open: boolean; onOpenChange: (v
   const addWidget = useDashboards(s => s.addWidget);
   const dash = useActiveDashboard();
   const [q, setQ] = useState('');
-  const list = Object.values(WIDGETS).filter(w => `${w.title} ${w.description}`.toLowerCase().includes(q.toLowerCase()));
+  const list = Object.values(WIDGETS).filter(w => !w.type.startsWith('pulse-') && `${w.title} ${w.description}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title="Widget library" description="Every widget works on its own and can be added more than once." className="max-w-2xl">
@@ -428,7 +428,7 @@ function NewDashboardDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       <DialogContent title="New dashboard" description="Start from a template or an empty canvas.">
         <form onSubmit={e => { e.preventDefault(); create(name.trim() || { pulse: 'Daily pulse', personal: 'Personal', work: 'Work', entertainment: 'Entertainment', custom: 'My dashboard' }[kind], kind); onOpenChange(false); }} className="flex flex-col gap-4">
           <Field label="Name"><Input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Study" /></Field>
-          <Field label="Template"><Segmented<DashboardKind> value={kind} onChange={setKind} options={[{ value: 'pulse', label: 'Pulse' }, { value: 'personal', label: 'Personal' }, { value: 'work', label: 'Work' }, { value: 'entertainment', label: 'Entertainment' }, { value: 'custom', label: 'Empty' }]} /></Field>
+          <Field label="Template"><Segmented<DashboardKind> value={kind} onChange={setKind} options={[{ value: 'personal', label: 'Personal' }, { value: 'work', label: 'Work' }, { value: 'entertainment', label: 'Entertainment' }, { value: 'custom', label: 'Empty' }]} /></Field>
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit">Create</Button></DialogFooter>
         </form>
       </DialogContent>
