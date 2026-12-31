@@ -14,7 +14,7 @@ export function MusicAmbience({ className }: { className?: string }) {
   const visible = on && !!colors && !!p.state?.track;
   const opacity = visible ? (strength / 100) * (playing ? 1 : 0.55) : 0;
   return (
-    <div aria-hidden className={cn('ds-ambience pointer-events-none', className ?? 'fixed inset-0')}
+    <div aria-hidden data-parallax="2" className={cn('ds-ambience pointer-events-none', className ?? 'fixed inset-0')}
       style={{ opacity, '--amb1': colors?.[0] ?? 'transparent', '--amb2': colors?.[1] ?? 'transparent' } as React.CSSProperties} />
   );
 }

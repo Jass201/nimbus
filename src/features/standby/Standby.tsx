@@ -17,6 +17,7 @@ import { StandbyDashboard } from './StandbyDashboard';
 import { StandbyToolbar } from './StandbyToolbar';
 import { themeById } from '@/app/themes';
 import { fmtTime } from '@/lib/date';
+import { BackgroundHover } from '@/components/layout/BackgroundHover';
 import { cn } from '@/lib/utils';
 
 interface StandbyStore { active: boolean; since: number; start: () => void; stop: () => void }
@@ -93,13 +94,13 @@ function StandbyBackground({ cfg, art }: { cfg: StandbySettings; art?: string })
   const still = !cfg.motion && 'ds-still';
 
   if (cfg.background === 'app' && kind !== 'image') return <><AppKindBackground kind={kind} still={still} /><MusicAmbience className="absolute inset-0" /></>;
-  if (kind === 'aurora') return <div aria-hidden className={cn('ds-aurora absolute inset-0', still)} />;
+  if (kind === 'aurora') return <div aria-hidden data-parallax="1.4" className={cn('ds-aurora absolute inset-0', still)} />;
   if (kind === 'gradient' || kind === 'dots' || kind === 'grid') return <div aria-hidden className={cn('absolute inset-0 bg-bg', `ds-bg-${kind}`)} />;
   if (kind === 'black') return <div aria-hidden className="absolute inset-0 bg-black" />;
   if (kind === 'image') {
     return (
       <div aria-hidden className={cn('absolute inset-0 overflow-hidden bg-black', still)}>
-        {img && <motion.img src={img} alt="" className="ds-kenburns absolute inset-0 size-full object-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }} />}
+        {img && <motion.img data-parallax="1" src={img} alt="" className="ds-kenburns absolute -inset-[30px] size-[calc(100%+60px)] max-w-none object-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }} />}
         <div className="absolute inset-0" style={{ background: `rgb(0 0 0 / ${dim / 100})` }} />
         {cfg.background === 'app' && <MusicAmbience className="absolute inset-0" />}
       </div>
@@ -114,8 +115,15 @@ function StandbyBackground({ cfg, art }: { cfg: StandbySettings; art?: string })
   return <div aria-hidden className="absolute inset-0 bg-bg" />;
 }
 
+/** The background's mouse light inside standby (the image itself only drifts there, since it slowly zooms). */
+function StandbyHover({ cfg }: { cfg: StandbySettings }) {
+  const appBg = useSettings(s => s.background);
+  const kind: BgKind = cfg.background === 'app' ? appBg : cfg.background === 'theme' ? 'plain' : cfg.background;
+  return <BackgroundHover contained kind={kind === 'image' ? 'artwork' : kind} />;
+}
+
 function AppKindBackground({ kind, still }: { kind: BgKind; still: string | false }) {
-  if (kind === 'aurora') return <div aria-hidden className={cn('ds-aurora absolute inset-0', still)} />;
+  if (kind === 'aurora') return <div aria-hidden data-parallax="1.4" className={cn('ds-aurora absolute inset-0', still)} />;
   if (kind === 'gradient' || kind === 'dots' || kind === 'grid') return <div aria-hidden className={cn('absolute inset-0 bg-bg', `ds-bg-${kind}`)} />;
   return <div aria-hidden className="absolute inset-0 bg-bg" />;
 }
@@ -240,7 +248,7 @@ function StandbyScreen() {
       role="dialog"
       aria-modal="true"
       aria-label="Standby"
-      className={cn('fixed inset-0 z-[100] select-none overflow-hidden outline-none', !chrome && !panel && 'cursor-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
+      className={cn('ds-standby-root fixed inset-0 z-[100] select-none overflow-hidden outline-none', !chrome && !panel && 'cursor-none', darkBg && !tileVars && 'text-[#f1f1f5]')}
       style={tileVars}
       data-hide-cursor={!chrome && !panel ? '' : undefined}
       initial={{ opacity: 0 }}
@@ -251,6 +259,7 @@ function StandbyScreen() {
       <motion.div className="absolute inset-0" initial={animated ? { scale: 1.08 } : false} animate={{ scale: 1 }} exit={animated ? { scale: 1.04, transition: { duration: 0.45, ease: EASE } } : undefined} transition={{ duration: 1.6, ease: EASE }}>
         <StandbyBackground cfg={cfg} art={art} />
       </motion.div>
+      <StandbyHover cfg={cfg} />
       {dashboardLayout ? (
         <div className="relative h-full p-[clamp(10px,2.2vmin,40px)] pb-[clamp(24px,4vmin,56px)]" style={{ opacity: cfg.brightness / 100 }}>
           <div className="ds-standby-shift h-full" style={{ transform: `translate(${shift.x / 3}px, ${shift.y / 3}px)` }}>

@@ -90,8 +90,6 @@ body {
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "cv11", "ss01";
 }
-body.has-bg-image { background: var(--bg) var(--app-bg-image) center / cover fixed no-repeat; }
-body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 78%, transparent); pointer-events: none; z-index: 0; }
 body.bg-gradient, .ds-bg-gradient { background: radial-gradient(1200px 800px at 85% -10%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%), radial-gradient(900px 700px at -10% 110%, color-mix(in srgb, var(--secondary) 10%, transparent), transparent 60%), var(--bg); background-attachment: fixed; }
 
 ::selection { background: color-mix(in srgb, var(--primary) 40%, transparent); }
@@ -203,7 +201,6 @@ body.bg-gradient, .ds-bg-gradient { background: radial-gradient(1200px 800px at 
 /* ---------------- Backgrounds ---------------- */
 body.bg-dots, .ds-bg-dots { background-image: radial-gradient(color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; background-attachment: fixed; }
 body.bg-grid, .ds-bg-grid { background-image: linear-gradient(color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 4.5%, transparent) 1px, transparent 1px); background-size: 44px 44px; background-attachment: fixed; }
-body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) var(--bg-dim), transparent); pointer-events: none; }
 
 .ds-aurora { overflow: hidden; background: var(--bg); }
 .ds-aurora::before, .ds-aurora::after { content: ""; position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(90px); opacity: 0.22; will-change: transform; }
@@ -273,27 +270,31 @@ body.has-bg-image::before { content: ""; position: fixed; inset: 0; background: 
 :root.standby-on [data-sonner-toaster] { display: none !important; }
 
 /* ---------------- Custom cursor ---------------- */
-html.custom-cursor, html.custom-cursor * { cursor: none !important; }
-/* places that keep the real cursor */
-html.custom-cursor :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, [contenteditable="true"], [contenteditable=""], .ProseMirror, .ProseMirror *) { cursor: text !important; }
+/* the dot is the real system cursor (an accent-coloured image set from CustomCursor), so it never lags */
+html.custom-cursor, html.custom-cursor * { cursor: var(--ds-cursor, auto) !important; }
+html.custom-cursor :is(a[href], button:not(:disabled), [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="checkbox"], [role="slider"], summary, label[for], select, [data-cursor="pointer"]), html.custom-cursor :is(a[href], button:not(:disabled), [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="checkbox"], [role="slider"], summary, label[for], select, [data-cursor="pointer"]) * { cursor: var(--ds-cursor-hover, pointer) !important; }
+/* places that keep the normal cursor */
+html.custom-cursor :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]), textarea, [contenteditable="true"], [contenteditable=""], .ProseMirror, .ProseMirror *) { cursor: text !important; }
 html.custom-cursor :is(.cursor-nwse-resize, .cursor-ew-resize, .cursor-ns-resize, .cursor-col-resize, .cursor-row-resize) { cursor: nwse-resize !important; }
 html.custom-cursor :is(.fc-event-resizer, .fc-event-resizer *) { cursor: ns-resize !important; }
 html.custom-cursor :is([data-dnd-handle], [data-dnd-handle] *):active { cursor: grabbing !important; }
+html.custom-cursor :is(button:disabled, [aria-disabled="true"]) { cursor: not-allowed !important; }
 html.custom-cursor iframe { cursor: auto !important; }
+html.custom-cursor :is([data-hide-cursor], [data-hide-cursor] *) { cursor: none !important; }
 
-.ds-cursor-dot, .ds-cursor-ring { position: fixed; left: 0; top: 0; z-index: 2147483646; pointer-events: none; opacity: 0; transition: opacity 0.18s ease, width 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.25s; will-change: transform; }
-.ds-cursor-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg) 70%, transparent); }
-.ds-cursor-ring { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--primary) 70%, transparent); }
-.ds-cursor-ring.is-hover { background: color-mix(in srgb, var(--primary) 14%, transparent); border-color: var(--primary); }
-.ds-cursor-ring.is-click { animation: ds-cursor-click 0.45s ease-out; }
-@keyframes ds-cursor-click { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
-/* dot style: no ring, the dot grows into a soft disc over clickable things */
-.ds-cursor-ring.ds-cursor-dot { display: none; }
-.ds-cursor-dot.ds-cursor-dot.is-hover { background: color-mix(in srgb, var(--primary) 35%, transparent); }
-/* glow style: dot with a wide soft halo that trails behind */
-.ds-cursor-ring.ds-cursor-glow { width: 120px; height: 120px; border: 0; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 28%, transparent), transparent 65%); }
-.ds-cursor-ring.ds-cursor-glow.is-hover { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 42%, transparent), transparent 65%); }
-:root.light .ds-cursor-ring.ds-cursor-glow { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent), transparent 65%); }
+/* the overlay: positioned and sized by script every frame, so no transitions on size or position */
+.ds-cursor { position: fixed; left: 0; top: 0; z-index: 2147483646; pointer-events: none; contain: strict; will-change: transform, width, height;
+  transition: opacity 0.2s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.3s ease; }
+.ds-cursor-ring { border: 1.5px solid color-mix(in srgb, var(--primary) 75%, transparent); }
+.ds-cursor-ring.is-hover { border-color: color-mix(in srgb, var(--primary) 85%, transparent); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.ds-cursor-dot { background: transparent; }
+.ds-cursor-dot.is-hover { background: color-mix(in srgb, var(--primary) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
+.ds-cursor-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 26%, transparent), transparent); }
+.ds-cursor-glow.is-hover { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 45%, transparent), transparent); }
+:root.light .ds-cursor-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 18%, transparent), transparent); }
+.ds-cursor.is-click { animation: ds-cursor-click 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.ds-cursor-glow.is-click { animation: none; }
+@keyframes ds-cursor-click { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 
 /* ---------------- More motion ---------------- */
 .ds-ripple-host { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -329,3 +330,30 @@ button > svg, a > svg { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64
 [role="menuitem"][data-highlighted] { padding-left: 0.85rem; }
 
 .reduce-motion .ds-ripple, .reduce-motion .ds-float, .reduce-motion .ds-shimmer, .reduce-motion .ds-bar, .reduce-motion .ds-empty, .reduce-motion main .ds-card, .reduce-motion main .ds-reveal { animation: none !important; }
+
+/* ---------------- Background that follows the mouse ---------------- */
+/* the image is its own layer (not the page background) so it can drift without repainting the page */
+.ds-bg-live { background: var(--app-bg-image) center / cover no-repeat; opacity: 0; transition: opacity 0.6s ease; }
+body.has-bg-image .ds-bg-live { opacity: 1; }
+.ds-bg-dim { background: color-mix(in srgb, var(--bg) var(--bg-dim, 78%), transparent); display: none; }
+body.has-bg-image .ds-bg-dim { display: block; }
+[data-parallax] { will-change: translate; }
+
+.ds-lens { z-index: 0; will-change: transform; transition: opacity 0.5s ease; contain: strict;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%); mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%); }
+.ds-lens-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 16%, transparent), transparent); }
+:root.light .ds-lens-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 12%, transparent), transparent); }
+.ds-lens-dots, .ds-lens-grid { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 8%, transparent), transparent); }
+.ds-lens-dots-pattern { background-image: radial-gradient(color-mix(in srgb, var(--primary) 85%, transparent) 1.3px, transparent 1.7px); background-size: 22px 22px; }
+.ds-lens-grid-pattern { background-image: linear-gradient(color-mix(in srgb, var(--primary) 45%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--primary) 45%, transparent) 1px, transparent 1px); background-size: 44px 44px; }
+.ds-lens-image { -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%); mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 100%); }
+
+/* cards and tiles: a light along the edge and a faint wash inside, following the pointer */
+.ds-card:not(.absolute):not(.fixed):not(.sticky), .ds-tile { position: relative; }
+.ds-card, .ds-tile { isolation: isolate; }
+.ds-card::before, .ds-card::after, .ds-tile::before, .ds-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
+.ds-card::before, .ds-tile::before { z-index: -1; background: radial-gradient(380px circle at var(--cx, 50%) var(--cy, 50%), color-mix(in srgb, var(--primary) 11%, transparent), transparent 70%); }
+.ds-card::after, .ds-tile::after { z-index: 2; padding: 1px; background: radial-gradient(260px circle at var(--cx, 50%) var(--cy, 50%), var(--primary), color-mix(in srgb, var(--primary) 35%, transparent) 40%, transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ds-card.is-lit::before, .ds-card.is-lit::after, .ds-tile.is-lit::before, .ds-tile.is-lit::after { opacity: 1; }
+.ds-card.w-transparent::before { display: none; }

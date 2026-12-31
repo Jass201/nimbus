@@ -66,6 +66,8 @@ export interface Settings {
   pageTransition: 'panorama' | 'fade' | 'none';
   showScrollbars: boolean;
   cursor: 'ring' | 'dot' | 'glow' | 'system';
+  /** soft light and depth on the background (and card edges) that follow the mouse */
+  bgHover: boolean;
   menuIcons: IconTheme;
   dock: DockSettings;
   animations: 'system' | 'full' | 'reduced';
@@ -124,6 +126,7 @@ const defaults: Omit<Settings, 'set' | 'reset'> = {
   pageTransition: 'panorama',
   showScrollbars: false,
   cursor: 'ring',
+  bgHover: true,
   menuIcons: 'minimal',
   dock: DOCK_DEFAULTS,
   animations: 'system',

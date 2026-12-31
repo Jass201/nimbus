@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useSettings, useDockSettings } from '@/stores/settings';
 import { cn } from '@/lib/utils';
 import { useEffectiveBackground } from '@/stores/themeOverride';
+import { BackgroundHover } from './BackgroundHover';
 import { Sidebar, COLLAPSED_W, EXPANDED_W } from './Sidebar';
 import { Dock, dockSpace } from './Dock';
 import { usePrefersReducedMotion } from '@/app/useTheme';
@@ -94,7 +95,7 @@ export function AppShell() {
     if (firstRender.current) { firstRender.current = false; return; }
     if (mode !== 'panorama') return;
     const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
-    document.querySelectorAll<HTMLElement>('.ds-aurora, .ds-ambience').forEach(el => el.animate([{ transform: `translateX(${dir * 40}px) scale(1.05)` }, { transform: 'none' }], { duration: 1100, easing: ease }));
+    document.querySelectorAll<HTMLElement>('.ds-aurora, .ds-ambience, .ds-bg-live').forEach(el => el.animate([{ transform: `translateX(${dir * 40}px) scale(1.05)` }, { transform: 'none' }], { duration: 1100, easing: ease }));
     const body = document.body;
     const cs = getComputedStyle(body);
     if (cs.backgroundImage && cs.backgroundImage !== 'none') {
@@ -116,8 +117,10 @@ export function AppShell() {
 
   return (
     <PlayerProvider>
-      {background === 'aurora' && <div aria-hidden className="ds-aurora pointer-events-none fixed inset-0" />}
+      {background === 'aurora' && <div aria-hidden data-parallax="1.4" className="ds-aurora pointer-events-none fixed inset-0" />}
+      {background === 'image' && <><div aria-hidden data-parallax="1" className="ds-bg-live pointer-events-none fixed -inset-[30px]" /><div aria-hidden className="ds-bg-dim pointer-events-none fixed inset-0" /></>}
       <MusicAmbience />
+      <BackgroundHover kind={background} image={background === 'image' ? 'var(--app-bg-image)' : undefined} />
       <div className="relative z-[1] flex h-full overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-fg">Skip to content</a>
         {!mobile && !topNav && !dock && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
